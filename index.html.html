@@ -1,0 +1,2018 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Kaptan MEP: Sapanca Görevi</title>
+    <!-- Çizgi roman ve arcade tipografisi -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+            touch-action: none;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #064e3b;
+            font-family: 'Nunito', sans-serif;
+        }
+
+        #game-shell {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            height: 100dvh;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        canvas#gameCanvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* Çizgi Roman Stili Ortak Bileşenler */
+        .comic-title {
+            font-family: 'Bangers', cursive;
+            letter-spacing: 2px;
+            color: #facc15;
+            text-shadow:
+                -3px -3px 0 #0f172a,
+                 3px -3px 0 #0f172a,
+                -3px  3px 0 #0f172a,
+                 3px  3px 0 #0f172a,
+                 0px  6px 0 #dc2626;
+            line-height: 1.04;
+        }
+
+        .comic-card {
+            background: #fefce8;
+            border: 4px solid #0f172a;
+            border-radius: 22px;
+            box-shadow: 0 10px 0 #0f172a, 0 20px 40px rgba(0, 0, 0, 0.5);
+            padding: 18px 18px;
+            width: 92%;
+            max-width: 430px;
+            text-align: center;
+            position: relative;
+            animation: cardPop 0.28s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        @keyframes cardPop {
+            0% { transform: scale(0.8); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .comic-pill-badge {
+            display: inline-block;
+            background: #0284c7;
+            color: #fef08a;
+            font-family: 'Bangers', cursive;
+            font-size: 0.98rem;
+            letter-spacing: 1px;
+            padding: 4px 14px;
+            border: 2.5px solid #0f172a;
+            border-radius: 999px;
+            box-shadow: 0 3px 0 #0f172a;
+            margin-bottom: 6px;
+            transform: rotate(-1.5deg);
+        }
+
+        .comic-btn {
+            font-family: 'Bangers', cursive;
+            font-size: 1.55rem;
+            letter-spacing: 1.5px;
+            color: #ffffff;
+            background: linear-gradient(180deg, #16a34a 0%, #15803d 100%);
+            border: 3.5px solid #0f172a;
+            border-radius: 16px;
+            padding: 10px 24px;
+            cursor: pointer;
+            box-shadow: 0 6px 0 #0f172a;
+            transition: transform 0.07s ease, box-shadow 0.07s ease;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            min-width: 190px;
+            touch-action: manipulation;
+        }
+
+        .comic-btn:active {
+            transform: translateY(5px);
+            box-shadow: 0 1px 0 #0f172a;
+        }
+
+        .comic-btn-red {
+            background: linear-gradient(180deg, #ef4444 0%, #dc2626 100%);
+        }
+
+        .comic-btn-blue {
+            background: linear-gradient(180deg, #2563eb 0%, #1d4ed8 100%);
+        }
+
+        /* Üst Bilgi Paneli (HUD) */
+        #hud {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            padding: max(8px, env(safe-area-inset-top)) 10px 6px 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            pointer-events: none;
+            z-index: 15;
+            gap: 6px;
+        }
+
+        .hud-col {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            pointer-events: auto;
+        }
+
+        .hud-row {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            flex-wrap: wrap;
+        }
+
+        .hud-box {
+            background: rgba(254, 252, 232, 0.94);
+            border: 3px solid #0f172a;
+            border-radius: 11px;
+            padding: 3px 8px;
+            box-shadow: 0 3px 0 #0f172a;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            font-weight: 900;
+            font-size: 0.82rem;
+            color: #0f172a;
+        }
+
+        .identity-badge {
+            font-family: 'Bangers', cursive;
+            font-size: 0.98rem;
+            letter-spacing: 0.7px;
+            padding: 3px 10px;
+            border-radius: 11px;
+            border: 3px solid #0f172a;
+            box-shadow: 0 3px 0 #0f172a;
+        }
+
+        .identity-memur {
+            background: #e2e8f0;
+            color: #1e293b;
+        }
+
+        .identity-hero {
+            background: linear-gradient(90deg, #2563eb, #1d4ed8);
+            color: #facc15;
+        }
+
+        .identity-cengo {
+            background: linear-gradient(90deg, #1e293b, #0f172a);
+            color: #fef08a;
+        }
+
+        .hud-score-val {
+            font-family: 'Bangers', cursive;
+            font-size: 1.2rem;
+            color: #15803d;
+            letter-spacing: 0.5px;
+        }
+
+        .energy-bar-wrap {
+            width: 82px;
+            height: 13px;
+            background: #cbd5e1;
+            border: 2px solid #0f172a;
+            border-radius: 999px;
+            overflow: hidden;
+        }
+
+        .energy-bar-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #f59e0b, #facc15, #22c55e);
+            transition: width 0.2s ease;
+        }
+
+        .icon-btn {
+            width: 38px;
+            height: 38px;
+            border-radius: 11px;
+            background: #fefce8;
+            border: 3px solid #0f172a;
+            box-shadow: 0 3px 0 #0f172a;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 1.05rem;
+            color: #0f172a;
+            touch-action: manipulation;
+        }
+
+        .icon-btn:active {
+            transform: translateY(3px);
+            box-shadow: 0 0 0 #0f172a;
+        }
+
+        /* Sağ Alt Özel Güç Butonu: MÜHÜRLE! */
+        #seal-power-wrap {
+            position: absolute;
+            right: 14px;
+            bottom: max(16px, env(safe-area-inset-bottom));
+            z-index: 18;
+            pointer-events: auto;
+        }
+
+        #seal-btn {
+            width: 78px;
+            height: 78px;
+            border-radius: 50%;
+            border: 4px solid #0f172a;
+            background: linear-gradient(180deg, #facc15 0%, #ea580c 100%);
+            box-shadow: 0 6px 0 #0f172a, 0 0 22px rgba(250, 204, 21, 0.85);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-family: 'Bangers', cursive;
+            color: #0f172a;
+            animation: sealPulse 0.75s infinite alternate;
+            touch-action: manipulation;
+        }
+
+        @keyframes sealPulse {
+            from { transform: scale(1); }
+            to { transform: scale(1.08); }
+        }
+
+        .overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(6, 78, 59, 0.58);
+            backdrop-filter: blur(4px);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 25;
+            padding: 12px;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .story-box {
+            background: #ffffff;
+            border: 2.5px solid #0f172a;
+            border-radius: 14px;
+            padding: 9px 11px;
+            font-size: 0.82rem;
+            font-weight: 800;
+            color: #1e293b;
+            line-height: 1.36;
+            margin-bottom: 10px;
+            text-align: left;
+        }
+
+        .legend-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 5px;
+            margin-bottom: 10px;
+            font-size: 0.75rem;
+            font-weight: 900;
+        }
+
+        .legend-item {
+            background: #f0fdf4;
+            border: 2px solid #0f172a;
+            border-radius: 10px;
+            padding: 5px 6px;
+            color: #0f172a;
+        }
+
+        .stat-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin: 8px 0;
+        }
+
+        .stat-box {
+            background: #ffffff;
+            border: 3px solid #0f172a;
+            border-radius: 14px;
+            padding: 7px;
+            box-shadow: 0 4px 0 #0f172a;
+        }
+
+        .stat-label {
+            font-size: 0.72rem;
+            font-weight: 900;
+            color: #64748b;
+            text-transform: uppercase;
+        }
+
+        .stat-val {
+            font-family: 'Bangers', cursive;
+            font-size: 1.7rem;
+            color: #0f172a;
+            line-height: 1.1;
+        }
+
+        .rank-banner {
+            background: #dbeafe;
+            border: 2.5px solid #0f172a;
+            border-radius: 12px;
+            padding: 6px 10px;
+            margin-bottom: 8px;
+            font-weight: 900;
+            font-size: 0.88rem;
+            color: #1e3a8a;
+        }
+
+        .controls-hint {
+            margin-top: 8px;
+            font-size: 0.74rem;
+            font-weight: 800;
+            color: #334155;
+            background: #fef08a;
+            border: 2px dashed #0f172a;
+            border-radius: 10px;
+            padding: 5px 8px;
+        }
+
+        /* Sinematik Bayrak Yarışı Portre & Konuşma Balonu */
+        .relay-portrait-wrap {
+            width: 148px;
+            height: 148px;
+            margin: 8px auto 10px auto;
+            border: 4px solid #0f172a;
+            border-radius: 20px;
+            background: #e0f2fe;
+            box-shadow: 0 6px 0 #0f172a;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .speech-bubble {
+            background: #ffffff;
+            border: 3px solid #0f172a;
+            border-radius: 16px;
+            padding: 10px 14px;
+            font-family: 'Bangers', cursive;
+            font-size: 1.35rem;
+            letter-spacing: 0.6px;
+            color: #0f172a;
+            box-shadow: 0 4px 0 #0f172a;
+            margin-bottom: 12px;
+        }
+        .comic-card { max-height: 94dvh; overflow-y: auto; touch-action: pan-y; }
+        .comic-card * { touch-action: pan-y; }
+    </style>
+</head>
+<body>
+
+<div id="game-shell">
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- Üst Bilgi Paneli (HUD) -->
+    <div id="hud" class="hidden">
+        <div class="hud-col">
+            <div class="hud-row">
+                <div id="hud-identity" class="identity-badge identity-memur">👔 MEMUR MEP</div>
+                <div class="hud-box">
+                    <span>🌲</span>
+                    <span id="hud-score" class="hud-score-val">0</span>
+                </div>
+                <div class="hud-box">
+                    <span>📏</span>
+                    <span id="hud-dist" class="hud-score-val" style="color:#0284c7;">0m</span>
+                </div>
+            </div>
+            <div class="hud-row">
+                <div class="hud-box">
+                    <span>🔏</span>
+                    <div class="energy-bar-wrap">
+                        <div id="hud-energy-fill" class="energy-bar-fill"></div>
+                    </div>
+                </div>
+                <div id="hud-confidence-box" class="hud-box hidden" title="Cengo Özgüven Kalkanı">
+                    <span>😎</span>
+                    <span id="hud-confidence" style="color:#1d4ed8;">0/2 (0/3)</span>
+                </div>
+                <div class="hud-box">
+                    <span>🏆</span>
+                    <span id="hud-best">0</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="hud-row" style="pointer-events: auto;">
+            <button id="mute-btn" class="icon-btn" aria-label="Sesi Aç/Kapat">🔊</button>
+            <button id="pause-btn" class="icon-btn" aria-label="Duraklat">⏸️</button>
+        </div>
+    </div>
+
+    <!-- Mühürle Özel Güç Butonu -->
+    <div id="seal-power-wrap" class="hidden">
+        <button id="seal-btn" aria-label="Mühürle">
+            <span style="font-size: 1.5rem; line-height: 1;">🔏</span>
+            <span style="font-size: 1.05rem;">MÜHÜRLE!</span>
+        </button>
+    </div>
+
+    <!-- Başlangıç Ekranı -->
+    <div id="start-screen" class="overlay">
+        <div class="comic-card">
+            <div class="comic-pill-badge">SAPANCA GÖLÜ & VERGİ DAİRESİ MACERASI</div>
+            <h1 class="comic-title" style="font-size: 2.65rem; margin-bottom: 6px;">KAPTAN MEP:<br>SAPANCA GÖREVİ</h1>
+
+            <div class="story-box">
+                Gündüzleri <strong>Sapanca Vergi Dairesi</strong>'nde sakin, gözlüklü memur <strong>MEP</strong>...<br>
+                Muzlu pudingini yiyince <strong>KAPTAN MEP</strong> olur! Her <strong>300 metrede</strong> bayrak değişir ve sahaya güneş gözlüklü <strong>Cengo</strong> iner!
+            </div>
+
+            <div class="legend-grid">
+                <div class="legend-item">🍮 Muzlu Puding: +10 & Kalkan</div>
+                <div class="legend-item">🔁 Her 300m: Bayrak Yarışı</div>
+                <div class="legend-item">🏃 Cengo: 3 Katlı Platform Koşu</div>
+                <div class="legend-item">😎 Her 3 Atlayış: +1 Özgüven</div>
+            </div>
+
+            <div class="stat-box" style="margin-bottom: 10px; background: #fef9c3;">
+                <div class="stat-label">🏆 Sapanca Rekoru</div>
+                <div id="start-best" class="stat-value" style="color: #dc2626;">0</div>
+            </div>
+
+            <button id="start-btn" class="comic-btn">🚀 GÖREVE BAŞLA</button>
+
+            <div class="controls-hint">
+                📱 Dokun / Boşluk: Uç (MEP) veya Çift Zıpla (Cengo) • 🔏 Mühür: X
+            </div>
+        </div>
+    </div>
+
+    <!-- Sinematik Bayrak Yarışı Ekranı (300m'de bir) -->
+    <div id="relay-screen" class="overlay hidden">
+        <div class="comic-card">
+            <div id="relay-badge" class="comic-pill-badge" style="background:#dc2626; color:#fff;">300M BAYRAK YARIŞI!</div>
+            <h2 id="relay-title" class="comic-title" style="font-size: 2.35rem;">GÖREV DEĞİŞİMİ</h2>
+            <div id="relay-portrait" class="relay-portrait-wrap"></div>
+            <div id="relay-quote" class="speech-bubble">"Görevi devralıyorum reyiz!"</div>
+            <button id="relay-go-btn" class="comic-btn comic-btn-blue">▶️ DEVAM ET</button>
+        </div>
+    </div>
+
+    <!-- Duraklatma Ekranı -->
+    <div id="pause-screen" class="overlay hidden">
+        <div class="comic-card">
+            <h2 class="comic-title" style="font-size: 2.6rem; margin-bottom: 10px;">DENETİM MOLASI</h2>
+            <p style="font-weight: 800; color: #334155; margin-bottom: 16px;">
+                Sapanca Gölü kenarında çay ve muzlu puding molası verildi.
+            </p>
+            <div style="display: flex; flex-direction: column; gap: 10px; align-items: center;">
+                <button id="resume-btn" class="comic-btn">▶️ GÖREVE DÖN</button>
+                <button id="restart-pause-btn" class="comic-btn comic-btn-red">🔄 YENİDEN BAŞLA</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Oyun Bitti Ekranı -->
+    <div id="gameover-screen" class="overlay hidden">
+        <div class="comic-card">
+            <div class="comic-pill-badge" style="background: #dc2626; color: #ffffff;">SAPANCA DENETİM RAPORU</div>
+            <h2 class="comic-title" style="font-size: 2.65rem; margin-bottom: 6px;">GÖREV SONA ERDİ!</h2>
+
+            <div id="rank-banner" class="rank-banner">
+                Unvan: Çaylak Gelir Uzman Yardımcısı (Arşivci)
+            </div>
+
+            <p id="gameover-quote" style="font-weight: 800; color: #1e293b; background: #ffffff; border: 2.5px solid #0f172a; border-radius: 12px; padding: 8px 10px; font-size: 0.85rem; margin-bottom: 8px;">
+                "Kaçak bungalov iskelesine takıldın ama vergi makbuzları güvende!"
+            </p>
+
+            <div class="stat-grid">
+                <div class="stat-box">
+                    <div class="stat-label">Toplam Puan</div>
+                    <div id="go-score" class="stat-value">0</div>
+                </div>
+                <div class="stat-box" style="background: #fef9c3;">
+                    <div class="stat-label">Mesafe / Rekor</div>
+                    <div id="go-best" class="stat-value" style="color: #dc2626;">0</div>
+                </div>
+            </div>
+
+            <button id="retry-btn" class="comic-btn" style="margin-top: 6px;">🔄 TEKRAR OYNA</button>
+        </div>
+    </div>
+</div>
+
+<script>
+(function () {
+    'use strict';
+
+    // --- DOM ELEMANLARI ---
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+    const hudEl = document.getElementById('hud');
+    const hudIdentityEl = document.getElementById('hud-identity');
+    const hudScoreEl = document.getElementById('hud-score');
+    const hudDistEl = document.getElementById('hud-dist');
+    const hudBestEl = document.getElementById('hud-best');
+    const hudEnergyFillEl = document.getElementById('hud-energy-fill');
+    const hudConfidenceBoxEl = document.getElementById('hud-confidence-box');
+    const hudConfidenceEl = document.getElementById('hud-confidence');
+
+    const sealPowerWrap = document.getElementById('seal-power-wrap');
+    const sealBtn = document.getElementById('seal-btn');
+
+    const startScreen = document.getElementById('start-screen');
+    const relayScreen = document.getElementById('relay-screen');
+    const relayBadgeEl = document.getElementById('relay-badge');
+    const relayTitleEl = document.getElementById('relay-title');
+    const relayPortraitEl = document.getElementById('relay-portrait');
+    const relayQuoteEl = document.getElementById('relay-quote');
+    const relayGoBtn = document.getElementById('relay-go-btn');
+
+    const pauseScreen = document.getElementById('pause-screen');
+    const gameoverScreen = document.getElementById('gameover-screen');
+
+    const startBestEl = document.getElementById('start-best');
+    const goScoreEl = document.getElementById('go-score');
+    const goBestEl = document.getElementById('go-best');
+    const rankBannerEl = document.getElementById('rank-banner');
+    const gameoverQuoteEl = document.getElementById('gameover-quote');
+
+    const startBtn = document.getElementById('start-btn');
+    const retryBtn = document.getElementById('retry-btn');
+    const pauseBtn = document.getElementById('pause-btn');
+    const resumeBtn = document.getElementById('resume-btn');
+    const restartPauseBtn = document.getElementById('restart-pause-btn');
+    const muteBtn = document.getElementById('mute-btn');
+
+    // --- SVG ÇİZGİ ROMAN PORTRELERİ (SİNEMATİK GEÇİŞLER) ---
+    const CENGO_PORTRAIT_SVG = `
+    <svg viewBox="0 0 160 160" width="144" height="144" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+            <linearGradient id="cgBg" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#38bdf8"/>
+                <stop offset="100%" stop-color="#bae6fd"/>
+            </linearGradient>
+        </defs>
+        <rect width="160" height="160" fill="url(#cgBg)"/>
+        <!-- Lacivert Takım Omuzlar -->
+        <path d="M22 160 C24 122 52 110 80 110 C108 110 136 122 138 160 Z" fill="#1e2d52" stroke="#0f172a" stroke-width="4"/>
+        <!-- Beyaz Gömlek Yaka -->
+        <polygon points="62,110 80,148 98,110" fill="#f8fafc" stroke="#0f172a" stroke-width="3"/>
+        <!-- Kırmızı Kravat -->
+        <polygon points="75,114 85,114 88,158 80,160 72,158" fill="#dc2626" stroke="#0f172a" stroke-width="2.5"/>
+        <!-- Boyun -->
+        <rect x="68" y="96" width="24" height="20" rx="6" fill="#f5c6a5" stroke="#0f172a" stroke-width="3"/>
+        <!-- Kulaklar -->
+        <ellipse cx="45" cy="70" rx="7" ry="11" fill="#f5c6a5" stroke="#0f172a" stroke-width="3"/>
+        <ellipse cx="115" cy="70" rx="7" ry="11" fill="#f5c6a5" stroke="#0f172a" stroke-width="3"/>
+        <!-- Yüz -->
+        <path d="M47 62 C47 30 113 30 113 62 C113 94 98 106 80 106 C62 106 47 94 47 62 Z" fill="#fed7aa" stroke="#0f172a" stroke-width="3.5"/>
+        <!-- Kısa Taralı Koyu Saç -->
+        <path d="M46 58 C44 26 70 18 96 22 C114 26 116 42 114 58 C108 42 96 36 80 38 C64 38 52 44 46 58 Z" fill="#1e293b" stroke="#0f172a" stroke-width="3"/>
+        <!-- Güneş Gözlüğü -->
+        <rect x="52" y="56" width="25" height="17" rx="4" fill="#0f172a" stroke="#0f172a" stroke-width="2"/>
+        <rect x="83" y="56" width="25" height="17" rx="4" fill="#0f172a" stroke="#0f172a" stroke-width="2"/>
+        <line x1="77" y1="62" x2="83" y2="62" stroke="#0f172a" stroke-width="4"/>
+        <line x1="56" y1="60" x2="64" y2="68" stroke="#64748b" stroke-width="2.5" stroke-linecap="round"/>
+        <line x1="87" y1="60" x2="95" y2="68" stroke="#64748b" stroke-width="2.5" stroke-linecap="round"/>
+        <!-- Geniş Gülümseme -->
+        <path d="M64 84 Q80 98 96 84 Z" fill="#ffffff" stroke="#0f172a" stroke-width="2.5"/>
+    </svg>`;
+
+    const MEP_PORTRAIT_SVG = `
+    <svg viewBox="0 0 160 160" width="144" height="144" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+            <linearGradient id="mpBg" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#facc15"/>
+                <stop offset="100%" stop-color="#fef08a"/>
+            </linearGradient>
+        </defs>
+        <rect width="160" height="160" fill="url(#mpBg)"/>
+        <!-- Sarı Pelerin -->
+        <path d="M18 160 L34 106 L126 106 L142 160 Z" fill="#eab308" stroke="#0f172a" stroke-width="4"/>
+        <!-- Mavi Zırhlı Göğüs -->
+        <path d="M32 160 C34 124 54 112 80 112 C106 112 126 124 128 160 Z" fill="#2563eb" stroke="#0f172a" stroke-width="4"/>
+        <!-- Muzlu Amblem -->
+        <polygon points="80,122 98,136 80,152 62,136" fill="#fef08a" stroke="#0f172a" stroke-width="3"/>
+        <path d="M72 137 Q80 144 88 135" fill="none" stroke="#b45309" stroke-width="4" stroke-linecap="round"/>
+        <!-- Boyun -->
+        <rect x="68" y="96" width="24" height="20" rx="6" fill="#f5c6a5" stroke="#0f172a" stroke-width="3"/>
+        <!-- Kulaklar -->
+        <ellipse cx="45" cy="70" rx="7" ry="11" fill="#f5c6a5" stroke="#0f172a" stroke-width="3"/>
+        <ellipse cx="115" cy="70" rx="7" ry="11" fill="#f5c6a5" stroke="#0f172a" stroke-width="3"/>
+        <!-- Yüz -->
+        <path d="M47 62 C47 30 113 30 113 62 C113 94 98 106 80 106 C62 106 47 94 47 62 Z" fill="#fed7aa" stroke="#0f172a" stroke-width="3.5"/>
+        <!-- Kısa Koyu Saç -->
+        <path d="M45 58 C45 22 115 22 115 58 L108 42 L94 48 L82 36 L68 48 L52 40 Z" fill="#1e293b" stroke="#0f172a" stroke-width="3"/>
+        <!-- Dikdörtgen Gözlük -->
+        <rect x="52" y="56" width="25" height="17" rx="3" fill="rgba(255,255,255,0.75)" stroke="#0f172a" stroke-width="3"/>
+        <rect x="83" y="56" width="25" height="17" rx="3" fill="rgba(255,255,255,0.75)" stroke="#0f172a" stroke-width="3"/>
+        <line x1="77" y1="64" x2="83" y2="64" stroke="#0f172a" stroke-width="3"/>
+        <circle cx="64.5" cy="64.5" r="3.5" fill="#0f172a"/>
+        <circle cx="95.5" cy="64.5" r="3.5" fill="#0f172a"/>
+        <!-- Bıyık & Keçi Sakalı -->
+        <path d="M62 84 Q80 76 98 84 Q90 89 80 86 Q70 89 62 84 Z" fill="#1e293b"/>
+        <path d="M72 96 Q80 103 88 96 Z" fill="#1e293b"/>
+    </svg>`;
+
+    // --- WEB AUDIO API SES MOTORU ---
+    class ArcadeAudio {
+        constructor() {
+            this.ctx = null;
+            this.muted = false;
+        }
+        init() {
+            if (!this.ctx) {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (AudioCtx) this.ctx = new AudioCtx();
+            }
+            if (this.ctx && this.ctx.state === 'suspended') {
+                this.ctx.resume().catch(() => {});
+            }
+        }
+        toggleMute() {
+            this.muted = !this.muted;
+            muteBtn.textContent = this.muted ? '🔇' : '🔊';
+        }
+        tone(freq, type, offset, dur, vol = 0.13, endFreq = null) {
+            if (this.muted) return;
+            this.init();
+            if (!this.ctx) return;
+            const now = this.ctx.currentTime + offset;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, now);
+            if (endFreq) osc.frequency.exponentialRampToValueAtTime(endFreq, now + dur);
+            gain.gain.setValueAtTime(vol, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + dur);
+        }
+        playJump() { this.tone(260, 'triangle', 0, 0.12, 0.15, 560); }
+        playScore() { this.tone(587.33, 'sine', 0, 0.08, 0.12); this.tone(880, 'sine', 0.06, 0.14, 0.12); }
+        playTransform() { [523.25, 659.25, 783.99, 1046.5].forEach((n, i) => this.tone(n, 'square', i * 0.05, 0.12, 0.09)); }
+        playRelay() { [440, 554.37, 659.25, 880].forEach((n, i) => this.tone(n, 'triangle', i * 0.08, 0.18, 0.15)); }
+        playSealBlast() { this.tone(180, 'sawtooth', 0, 0.18, 0.2, 65); this.tone(523.25, 'triangle', 0.08, 0.22, 0.16, 1046.5); }
+        playShieldSave() { this.tone(440, 'square', 0, 0.12, 0.15, 220); this.tone(330, 'triangle', 0.1, 0.18, 0.14); }
+        playGameOver() { this.tone(240, 'sawtooth', 0, 0.18, 0.18, 130); this.tone(160, 'sawtooth', 0.16, 0.28, 0.18, 55); }
+    }
+    const sfx = new ArcadeAudio();
+
+    // --- OYUN DURUMU VE DEĞİŞKENLER ---
+    const STATE = {
+        START: 'START',
+        PLAYING: 'PLAYING',     // Kaptan MEP uçuş
+        RUNNER: 'RUNNER',       // Cengo 3 katlı platform koşusu
+        RELAY: 'RELAY',         // 300m Bayrak yarışı sinematiği
+        PAUSED: 'PAUSED',
+        GAMEOVER: 'GAMEOVER'
+    };
+
+    const RELAY_STEP = 300;
+    const CITIZEN_QUESTIONS = [
+        'Abi fiş nereye?',
+        'Beyanname ne zaman?',
+        'Müdür bey nerede?',
+        'Vergi borcum mu var?',
+        'İskan nasıl alınır?'
+    ];
+
+    const GROUND_OBSTACLE_TYPES = [
+        { key: 'SUSPECT', label: 'ŞÜPHELİ İNŞACI', color: '#b45309', reply: 'Tövbe, uslu mükellefim!' },
+        { key: 'NO_RECEIPT', label: 'FİŞSİZ ESNAF', color: '#dc2626', reply: 'Hemen kesiyorum üstad!' },
+        { key: 'TOUGH', label: 'ZORLU MÜKELLEF', color: '#7c2d12', reply: 'Sizi Murat Bey\'e yönlendiriyorum, kaçtım!' },
+        { key: 'ILLEGAL', label: 'KAÇAK BUNGALOVCU', color: '#991b1b', reply: 'Hemen ruhsat alıyorum abi!' },
+        { key: 'LOGGER', label: 'AĞAÇ KESEN', color: '#4d7c0f', reply: 'Amanın!' }
+    ];
+
+    let state = STATE.START;
+    let pausedFromState = STATE.PLAYING;
+    let pendingRelayTarget = STATE.RUNNER;
+
+    let width = 0, height = 0, dpr = 1;
+    let score = 0, distance = 0, nextRelayDist = RELAY_STEP;
+    let bestScore = 0;
+    try { bestScore = parseInt(localStorage.getItem('kaptan_mep_sapanca_best') || '0', 10) || 0; } catch (e) {}
+    startBestEl.textContent = bestScore;
+    hudBestEl.textContent = bestScore;
+
+    let recordShown = false;
+    let globalTime = 0, lastTime = 0, shakeTimer = 0;
+    let flashColor = null, flashTimer = 0;
+
+    // MEP (Uçuş) Nesnesi
+    const hero = {
+        x: 0, y: 0, vy: 0, radius: 21, rotation: 0,
+        isHero: false, energy: 0, invulnTimer: 0
+    };
+
+    // CENGO (Koşucu) Nesnesi
+    const cengo = {
+        x: 0, y: 0, vy: 0, w: 30, h: 66,
+        jumpsLeft: 2, onGround: true,
+        confidenceShields: 0, dodgeProgress: 0, invulnTimer: 0
+    };
+
+    let obstacles = [];
+    let collectibles = [];
+    let platforms = [];
+    let groundObstacles = [];
+    let citizens = [];
+    let particles = [];
+    let floatingTexts = [];
+    let sealWaves = [];
+    let clouds = [];
+    let trees = [];
+    let distSinceSpawn = 0;
+    let distSincePlatform = 0;
+    let distSinceCitizen = 0;
+
+    function getGroundH() { return Math.max(58, height * 0.085); }
+    function getGroundY() { return height - getGroundH(); }
+    function isMobileNarrow() { return width < 520; }
+
+    function resize() {
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        width = window.innerWidth;
+        height = window.innerHeight;
+        canvas.width = Math.floor(width * dpr);
+        canvas.height = Math.floor(height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        hero.x = isMobileNarrow() ? Math.max(66, width * 0.22) : Math.min(width * 0.27, 165);
+        cengo.x = isMobileNarrow() ? Math.max(54, width * 0.17) : Math.min(width * 0.24, 150);
+
+        if (state === STATE.START) hero.y = height * 0.44;
+        if (state === STATE.RUNNER && cengo.onGround) cengo.y = getGroundY();
+        initScenery();
+    }
+
+    function initScenery() {
+        clouds = [];
+        const cloudCount = Math.max(5, Math.ceil(width / 230));
+        for (let i = 0; i < cloudCount; i++) {
+            clouds.push({
+                x: (i / cloudCount) * width + Math.random() * 80,
+                y: height * (0.08 + Math.random() * 0.24),
+                scale: 0.65 + Math.random() * 0.55,
+                speed: 14 + Math.random() * 14
+            });
+        }
+        trees = [];
+        const treeCount = Math.max(10, Math.ceil(width / 75));
+        for (let i = 0; i < treeCount; i++) {
+            trees.push({
+                x: i * 82 + Math.random() * 25,
+                scale: 0.75 + Math.random() * 0.5,
+                shade: i % 2 === 0 ? '#15803d' : '#166534'
+            });
+        }
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    function getSpeed() {
+        if (state === STATE.RUNNER) {
+            const base = isMobileNarrow() ? 185 : Math.max(220, Math.min(280, width * 0.36));
+            return base + Math.min(95, score * 0.75);
+        }
+        const base = Math.max(205, Math.min(285, width * 0.42));
+        return base + Math.min(115, score * 1.1);
+    }
+
+    // --- KAPTAN MEP / MEMUR MEP ÇİZİMİ (ESKİ ZENGİN ÇİZGİ ROMAN DETAYLARI) ---
+    function drawCharacter(x, y, scale, rotation, time) {
+        if (hero.invulnTimer > 0 && Math.floor(time * 22) % 2 === 0) return;
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(rotation);
+        ctx.scale(scale, scale);
+
+        if (hero.isHero) {
+            const pulse = 1 + Math.sin(time * 12) * 0.08;
+            const grad = ctx.createRadialGradient(0, 0, 10, 0, 0, 54 * pulse);
+            grad.addColorStop(0, 'rgba(250, 204, 21, 0.55)');
+            grad.addColorStop(0.65, 'rgba(34, 197, 94, 0.25)');
+            grad.addColorStop(1, 'rgba(250, 204, 21, 0)');
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.arc(0, 0, 54 * pulse, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        if (hero.isHero) {
+            const wave = Math.sin(time * 15) * 7;
+            ctx.fillStyle = '#facc15';
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 2.3;
+            ctx.beginPath();
+            ctx.moveTo(-8, -8);
+            ctx.bezierCurveTo(-30, -16 + wave, -48, -4 + wave, -56, 10 - wave);
+            ctx.lineTo(-42, 22 + wave);
+            ctx.bezierCurveTo(-28, 14, -14, 10, -6, 6);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = '#1d4ed8';
+            ctx.beginPath(); ctx.roundRect(-32, 4, 22, 10, 5); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#facc15';
+            ctx.beginPath(); ctx.roundRect(-38, 4, 10, 10, 4); ctx.fill(); ctx.stroke();
+
+            ctx.fillStyle = '#2563eb';
+            ctx.beginPath(); ctx.roundRect(-15, -12, 29, 24, 9); ctx.fill(); ctx.stroke();
+
+            ctx.fillStyle = '#facc15';
+            ctx.fillRect(-9, -11, 5, 22);
+            ctx.strokeRect(-9, -11, 5, 22);
+
+            ctx.fillStyle = '#e0f2fe';
+            ctx.fillRect(-2, -6, 15, 11);
+            ctx.strokeRect(-2, -6, 15, 11);
+            ctx.fillStyle = '#facc15';
+            ctx.beginPath(); ctx.arc(5.5, -1, 4.5, 0.15 * Math.PI, 0.85 * Math.PI); ctx.fill();
+
+            ctx.save();
+            ctx.translate(-2, -14);
+            ctx.rotate(-0.35 + Math.sin(time * 9) * 0.06);
+            ctx.fillStyle = '#cbd5e1';
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.roundRect(-22, -2.5, 34, 5, 2.5); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#f8fafc';
+            ctx.beginPath(); ctx.ellipse(16, 0, 9, 6, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            ctx.restore();
+        } else {
+            ctx.fillStyle = '#334155';
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 2.2;
+            ctx.beginPath(); ctx.roundRect(-30, 4, 20, 10, 4); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#0f172a';
+            ctx.beginPath(); ctx.roundRect(-36, 4, 9, 10, 3); ctx.fill();
+
+            ctx.fillStyle = '#f8fafc';
+            ctx.beginPath(); ctx.roundRect(-15, -12, 29, 24, 8); ctx.fill(); ctx.stroke();
+
+            ctx.fillStyle = '#1e3a8a';
+            ctx.beginPath(); ctx.roundRect(-12, -11, 20, 22, 6); ctx.fill();
+
+            ctx.fillStyle = '#dc2626';
+            ctx.beginPath();
+            ctx.moveTo(8, -2); ctx.lineTo(14, -4); ctx.lineTo(14, 2);
+            ctx.closePath(); ctx.fill();
+
+            ctx.fillStyle = '#f59e0b';
+            ctx.fillRect(-10, -15, 22, 6);
+            ctx.strokeRect(-10, -15, 22, 6);
+        }
+
+        // Ortak Kafa (Gözlüklü, Bıyıklı Mep)
+        ctx.save();
+        ctx.translate(18, -11);
+        ctx.fillStyle = '#fed7aa';
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.arc(0, 0, 13.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+        ctx.fillStyle = '#1e293b';
+        ctx.beginPath();
+        ctx.arc(0, -3, 13.8, Math.PI * 0.95, Math.PI * 2.08);
+        ctx.lineTo(11, -6); ctx.lineTo(4, -9); ctx.lineTo(-2, -6); ctx.lineTo(-9, -8);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.lineWidth = 2;
+        ctx.fillRect(-1, -4, 7.5, 6); ctx.strokeRect(-1, -4, 7.5, 6);
+        ctx.fillRect(8, -4, 7.5, 6); ctx.strokeRect(8, -4, 7.5, 6);
+        ctx.beginPath();
+        ctx.moveTo(6.5, -1.5); ctx.lineTo(8, -1.5);
+        ctx.moveTo(-1, -2); ctx.lineTo(-8, -3);
+        ctx.stroke();
+
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath(); ctx.arc(3.5, -1, 1.5, 0, Math.PI * 2); ctx.arc(12, -1, 1.5, 0, Math.PI * 2); ctx.fill();
+
+        ctx.fillStyle = '#1e293b';
+        ctx.beginPath();
+        ctx.moveTo(1, 5.5); ctx.quadraticCurveTo(6.5, 3, 12.5, 5.5);
+        ctx.quadraticCurveTo(10, 7.5, 6.5, 6.2); ctx.quadraticCurveTo(3, 7.5, 1, 5.5);
+        ctx.fill();
+
+        ctx.strokeStyle = '#9a3412'; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.arc(6.5, 7.5, 3, 0.1 * Math.PI, 0.9 * Math.PI); ctx.stroke();
+        ctx.restore();
+
+        // Cam Borcam Muzlu Puding
+        ctx.save();
+        ctx.translate(15, 11);
+        ctx.fillStyle = 'rgba(186, 230, 253, 0.88)';
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.roundRect(-14, -6, 28, 13, 3); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#5c2d16'; ctx.fillRect(-11.5, -3.5, 23, 8);
+        ctx.fillStyle = '#fef08a';
+        ctx.beginPath(); ctx.arc(-6, -1, 2.5, 0, Math.PI * 2); ctx.arc(1, -1.5, 2.5, 0, Math.PI * 2); ctx.arc(7.5, -0.8, 2.5, 0, Math.PI * 2); ctx.fill();
+        const sprinkles = ['#ef4444', '#38bdf8', '#22c55e', '#f472b6'];
+        for (let i = 0; i < 6; i++) {
+            ctx.fillStyle = sprinkles[i % sprinkles.length];
+            ctx.fillRect(-9 + i * 3.5, 1.5 + (i % 2), 2, 1.2);
+        }
+        ctx.restore();
+
+        ctx.restore();
+    }
+
+    // --- İYİLEŞTİRİLMİŞ UZUN BACAKLI & GÜNEŞ GÖZLÜKLÜ KOŞAN CENGO ---
+    function drawCengoRunner(x, groundFootY, time) {
+        if (cengo.invulnTimer > 0 && Math.floor(time * 22) % 2 === 0) return;
+        const runCycle = cengo.onGround ? Math.sin(time * 16) : 0.7;
+        ctx.save();
+        ctx.translate(x, groundFootY);
+
+        // Özgüven Kalkanı Halesi
+        if (cengo.confidenceShields > 0) {
+            const glow = ctx.createRadialGradient(0, -34, 8, 0, -34, 46);
+            glow.addColorStop(0, 'rgba(56, 189, 248, 0.45)');
+            glow.addColorStop(1, 'rgba(56, 189, 248, 0)');
+            ctx.fillStyle = glow;
+            ctx.beginPath();
+            ctx.arc(0, -34, 46, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        // Uzun Atletik Bacaklar (Lacivert Takım Pantolon)
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 2.4;
+
+        // Arka Bacak
+        ctx.save();
+        ctx.translate(-3, -28);
+        ctx.rotate(-runCycle * 0.55);
+        ctx.fillStyle = '#172554';
+        ctx.beginPath(); ctx.roundRect(-4.5, 0, 9, 24, 4); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath(); ctx.roundRect(-4.5, 22, 14, 7, 3); ctx.fill();
+        ctx.restore();
+
+        // Ön Bacak
+        ctx.save();
+        ctx.translate(3, -28);
+        ctx.rotate(runCycle * 0.55);
+        ctx.fillStyle = '#1e2d52';
+        ctx.beginPath(); ctx.roundRect(-4.5, 0, 9, 24, 4); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath(); ctx.roundRect(-4.5, 22, 15, 7, 3); ctx.fill();
+        ctx.restore();
+
+        // Gövde (Lacivert Ceket)
+        ctx.fillStyle = '#1e2d52';
+        ctx.beginPath(); ctx.roundRect(-12, -52, 24, 28, 7); ctx.fill(); ctx.stroke();
+
+        // Beyaz Gömlek V & Kırmızı Kravat
+        ctx.fillStyle = '#f8fafc';
+        ctx.beginPath();
+        ctx.moveTo(-5, -52); ctx.lineTo(5, -52); ctx.lineTo(0, -36);
+        ctx.closePath(); ctx.fill();
+
+        ctx.fillStyle = '#dc2626';
+        ctx.beginPath();
+        ctx.moveTo(-2.5, -50); ctx.lineTo(2.5, -50); ctx.lineTo(4, -34); ctx.lineTo(0, -30); ctx.lineTo(-4, -34);
+        ctx.closePath(); ctx.fill();
+
+        // Ön Kol
+        ctx.save();
+        ctx.translate(6, -46);
+        ctx.rotate(-runCycle * 0.45);
+        ctx.fillStyle = '#1e2d52';
+        ctx.beginPath(); ctx.roundRect(-3.5, 0, 7, 16, 3); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#fed7aa';
+        ctx.beginPath(); ctx.arc(0, 17, 3.8, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.restore();
+
+        // İyileştirilmiş Çizgi Roman Cengo Kafası
+        ctx.save();
+        ctx.translate(1, -65);
+
+        // Yüz & Çene
+        ctx.fillStyle = '#fed7aa';
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.arc(0, 0, 12.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+        // Kısa Taralı Koyu Saç
+        ctx.fillStyle = '#1e293b';
+        ctx.beginPath();
+        ctx.arc(0, -3.5, 13, Math.PI * 0.9, Math.PI * 2.1);
+        ctx.quadraticCurveTo(6, -8, -4, -6);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+
+        // Şık Güneş Gözlüğü
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(-1, -4, 7.5, 5.5);
+        ctx.fillRect(7.5, -4, 7, 5.5);
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(6.5, -2); ctx.lineTo(7.5, -2);
+        ctx.moveTo(-1, -2.5); ctx.lineTo(-9, -3.5);
+        ctx.stroke();
+
+        // Gözlük Parlaması
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.moveTo(1, -3); ctx.lineTo(4, 0.5); ctx.stroke();
+
+        // Çapkın Geniş Gülümseme
+        ctx.fillStyle = '#ffffff';
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.arc(5, 4.5, 4, 0, Math.PI); ctx.fill(); ctx.stroke();
+
+        ctx.restore();
+        ctx.restore();
+    }
+
+    // --- ARKA PLAN: ESKİ ZENGİN SAPANCA GÖLÜ & SAMANLI DAĞLARI ---
+    function drawSapancaBackground(dt) {
+        const sky = ctx.createLinearGradient(0, 0, 0, height);
+        sky.addColorStop(0, '#0284c7');
+        sky.addColorStop(0.45, '#38bdf8');
+        sky.addColorStop(0.75, '#bae6fd');
+        sky.addColorStop(1, '#dcfce7');
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, width, height);
+
+        const sunX = width * 0.8, sunY = height * 0.18;
+        const sunGlow = ctx.createRadialGradient(sunX, sunY, 10, sunX, sunY, 72);
+        sunGlow.addColorStop(0, '#fef9c3');
+        sunGlow.addColorStop(0.45, 'rgba(253, 224, 71, 0.65)');
+        sunGlow.addColorStop(1, 'rgba(253, 224, 71, 0)');
+        ctx.fillStyle = sunGlow;
+        ctx.beginPath(); ctx.arc(sunX, sunY, 72, 0, Math.PI * 2); ctx.fill();
+
+        const speedFactor = (state === STATE.PLAYING || state === STATE.RUNNER) ? 1 : 0.35;
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
+        clouds.forEach(cl => {
+            cl.x -= cl.speed * dt * speedFactor;
+            if (cl.x < -120) cl.x = width + 120;
+            ctx.save(); ctx.translate(cl.x, cl.y); ctx.scale(cl.scale, cl.scale);
+            ctx.beginPath(); ctx.arc(0, 0, 22, 0, Math.PI * 2); ctx.arc(20, -6, 26, 0, Math.PI * 2); ctx.arc(44, 0, 20, 0, Math.PI * 2); ctx.fill();
+            ctx.restore();
+        });
+
+        const groundH = getGroundH();
+        const groundY = getGroundY();
+        const lakeTop = groundY - 52;
+
+        const mtnScroll = (globalTime * (state === STATE.PLAYING || state === STATE.RUNNER ? 24 : 8)) % 920;
+        ctx.fillStyle = '#047857';
+        for (let mx = -920; mx < width + 920; mx += 920) {
+            const bx = mx - mtnScroll;
+            ctx.beginPath();
+            ctx.moveTo(bx, lakeTop);
+            ctx.quadraticCurveTo(bx + 180, lakeTop - 135, bx + 380, lakeTop - 40);
+            ctx.quadraticCurveTo(bx + 620, lakeTop - 165, bx + 920, lakeTop);
+            ctx.fill();
+        }
+
+        const hillScroll = (globalTime * (state === STATE.PLAYING || state === STATE.RUNNER ? 45 : 14)) % 760;
+        ctx.fillStyle = '#065f46';
+        for (let hx = -760; hx < width + 760; hx += 760) {
+            const bx = hx - hillScroll;
+            ctx.beginPath();
+            ctx.moveTo(bx, lakeTop);
+            ctx.quadraticCurveTo(bx + 220, lakeTop - 95, bx + 440, lakeTop - 25);
+            ctx.quadraticCurveTo(bx + 610, lakeTop - 85, bx + 760, lakeTop);
+            ctx.fill();
+        }
+
+        const lakeGrad = ctx.createLinearGradient(0, lakeTop, 0, groundY);
+        lakeGrad.addColorStop(0, '#0ea5e9');
+        lakeGrad.addColorStop(0.5, '#0284c7');
+        lakeGrad.addColorStop(1, '#0369a1');
+        ctx.fillStyle = lakeGrad;
+        ctx.fillRect(0, lakeTop, width, 52);
+
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+        const waveShift = (globalTime * 85) % 90;
+        for (let wx = -90; wx < width + 90; wx += 90) {
+            ctx.fillRect(wx - waveShift, lakeTop + 10, 38, 3);
+            ctx.fillRect(wx - waveShift + 28, lakeTop + 26, 30, 3);
+            ctx.fillRect(wx - waveShift + 10, lakeTop + 40, 42, 2.5);
+        }
+
+        const treeSpeed = (state === STATE.PLAYING || state === STATE.RUNNER) ? getSpeed() * 0.75 : 40;
+        trees.forEach(tr => {
+            tr.x -= treeSpeed * dt;
+            if (tr.x < -60) tr.x = width + 60;
+            ctx.save(); ctx.translate(tr.x, groundY); ctx.scale(tr.scale, tr.scale);
+            ctx.fillStyle = '#78350f'; ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2;
+            ctx.fillRect(-5, -24, 10, 24); ctx.strokeRect(-5, -24, 10, 24);
+            ctx.fillStyle = tr.shade;
+            ctx.beginPath(); ctx.arc(0, -34, 18, 0, Math.PI * 2); ctx.arc(-11, -26, 13, 0, Math.PI * 2); ctx.arc(11, -26, 13, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            ctx.restore();
+        });
+
+        ctx.fillStyle = '#16a34a'; ctx.fillRect(0, groundY, width, 16);
+        ctx.fillStyle = '#ca8a04'; ctx.fillRect(0, groundY + 16, width, groundH - 16);
+
+        ctx.fillStyle = '#22c55e';
+        const stripeW = 34;
+        const groundScroll = (globalTime * ((state === STATE.PLAYING || state === STATE.RUNNER) ? getSpeed() : 50)) % (stripeW * 2);
+        for (let gx = -stripeW * 2; gx < width + stripeW * 2; gx += stripeW * 2) {
+            ctx.beginPath();
+            ctx.moveTo(gx - groundScroll, groundY);
+            ctx.lineTo(gx + stripeW - groundScroll, groundY);
+            ctx.lineTo(gx + stripeW - 10 - groundScroll, groundY + 16);
+            ctx.lineTo(gx - 10 - groundScroll, groundY + 16);
+            ctx.closePath(); ctx.fill();
+        }
+
+        ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 3.5;
+        ctx.beginPath(); ctx.moveTo(0, groundY); ctx.lineTo(width, groundY); ctx.stroke();
+    }
+
+    // --- HAVA ENGELLERİ (BUNGALOV & KAYIT DIŞI KULELERİ) ---
+    function spawnObstacle() {
+        const groundH = getGroundH();
+        const playableH = height - groundH;
+        const gapHeight = Math.max(162, Math.min(215, playableH * 0.29));
+        const minMargin = Math.max(70, playableH * 0.14);
+        const gapCenter = minMargin + gapHeight / 2 + Math.random() * (playableH - minMargin * 2 - gapHeight);
+        const obsWidth = Math.max(68, Math.min(84, width * 0.15));
+        const type = Math.random() < 0.6 ? 'BUNGALOW' : 'TAX_EVADER';
+        const obsX = width + obsWidth + 24;
+
+        obstacles.push({
+            x: obsX, width: obsWidth,
+            gapTop: gapCenter - gapHeight / 2,
+            gapBottom: gapCenter + gapHeight / 2,
+            type, passed: false, sealed: false
+        });
+
+        if (Math.random() < 0.82) {
+            const itemType = (!hero.isHero || Math.random() < 0.5) ? 'PUDDING' : 'RECEIPT_LEAF';
+            collectibles.push({
+                x: obsX + obsWidth / 2,
+                y: gapCenter + (Math.random() - 0.5) * 32,
+                radius: 17, type: itemType, collected: false, phase: Math.random() * Math.PI * 2
+            });
+        }
+    }
+
+    function drawObstacles() {
+        const groundY = getGroundY();
+        obstacles.forEach(obs => {
+            if (obs.sealed) {
+                drawSealedEcoColumn(obs.x, 0, obs.width, obs.gapTop, true);
+                drawSealedEcoColumn(obs.x, obs.gapBottom, obs.width, groundY - obs.gapBottom, false);
+            } else if (obs.type === 'BUNGALOW') {
+                drawBungalowColumn(obs.x, 0, obs.width, obs.gapTop, true);
+                drawBungalowColumn(obs.x, obs.gapBottom, obs.width, groundY - obs.gapBottom, false);
+            } else {
+                drawTaxEvaderColumn(obs.x, 0, obs.width, obs.gapTop, true);
+                drawTaxEvaderColumn(obs.x, obs.gapBottom, obs.width, groundY - obs.gapBottom, false);
+            }
+        });
+    }
+
+    function drawBungalowColumn(x, y, w, h, isTop) {
+        if (h <= 0) return;
+        ctx.save(); ctx.beginPath(); ctx.rect(x - 8, y, w + 16, h); ctx.clip();
+        const stepH = 44, count = Math.ceil(h / stepH) + 1;
+        for (let i = 0; i < count; i++) {
+            const by = isTop ? (y + h - (i + 1) * stepH) : (y + i * stepH);
+            ctx.fillStyle = i % 2 === 0 ? '#92400e' : '#b45309';
+            ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2.4;
+            ctx.fillRect(x + 4, by, w - 8, stepH); ctx.strokeRect(x + 4, by, w - 8, stepH);
+            ctx.fillStyle = '#fef08a';
+            ctx.fillRect(x + w / 2 - 9, by + 12, 18, 18); ctx.strokeRect(x + w / 2 - 9, by + 12, 18, 18);
+        }
+        const capH = 44, capY = isTop ? (y + h - capH) : y;
+        ctx.fillStyle = '#dc2626'; ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2.8;
+        ctx.beginPath();
+        if (isTop) { ctx.moveTo(x - 6, capY); ctx.lineTo(x + w + 6, capY); ctx.lineTo(x + w / 2, capY + capH); }
+        else { ctx.moveTo(x + w / 2, capY); ctx.lineTo(x + w + 6, capY + capH); ctx.lineTo(x - 6, capY + capH); }
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+
+        const signY = isTop ? capY + 6 : capY + capH - 22;
+        ctx.fillStyle = '#0f172a'; ctx.fillRect(x + 2, signY, w - 4, 16);
+        ctx.font = '900 11px "Nunito", sans-serif'; ctx.fillStyle = '#facc15'; ctx.textAlign = 'center';
+        ctx.fillText('FİŞ YOK!', x + w / 2, signY + 12);
+        ctx.restore();
+    }
+
+    function drawTaxEvaderColumn(x, y, w, h, isTop) {
+        if (h <= 0) return;
+        ctx.save();
+        ctx.fillStyle = '#64748b'; ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2.6;
+        ctx.fillRect(x + 4, y, w - 8, h); ctx.strokeRect(x + 4, y, w - 8, h);
+        ctx.save(); ctx.beginPath(); ctx.rect(x + 5, y + 1, w - 10, h - 2); ctx.clip();
+        ctx.fillStyle = '#facc15';
+        for (let sy = y - 20; sy < y + h + 20; sy += 28) {
+            ctx.beginPath(); ctx.moveTo(x, sy); ctx.lineTo(x + w, sy + 14); ctx.lineTo(x + w, sy + 24); ctx.lineTo(x, sy + 10); ctx.closePath(); ctx.fill();
+        }
+        ctx.restore();
+        const capH = 38, capY = isTop ? (y + h - capH) : y;
+        ctx.fillStyle = '#1e293b'; ctx.beginPath(); ctx.roundRect(x - 4, capY, w + 8, capH, 8); ctx.fill(); ctx.stroke();
+        ctx.font = '900 11px "Nunito", sans-serif'; ctx.fillStyle = '#f87171'; ctx.textAlign = 'center';
+        ctx.fillText('KAYIT DIŞI', x + w / 2, capY + 23);
+        ctx.restore();
+    }
+
+    function drawSealedEcoColumn(x, y, w, h, isTop) {
+        if (h <= 0) return;
+        ctx.save();
+        ctx.fillStyle = '#16a34a'; ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2.6;
+        ctx.fillRect(x + 4, y, w - 8, h); ctx.strokeRect(x + 4, y, w - 8, h);
+        const capH = 38, capY = isTop ? (y + h - capH) : y;
+        ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.roundRect(x - 4, capY, w + 8, capH, 8); ctx.fill(); ctx.stroke();
+        ctx.font = '900 11px "Nunito", sans-serif'; ctx.fillStyle = '#0f172a'; ctx.textAlign = 'center';
+        ctx.fillText('MÜHÜRLÜ 🌲', x + w / 2, capY + 23);
+        ctx.restore();
+    }
+
+    // --- 3 KATMANLI PLATFORMLAR, ENGELLER & VATANDAŞLAR (CENGO) ---
+    function spawnPlatformCombo() {
+        const groundY = getGroundY();
+        const baseX = width + 40;
+        const t1 = Math.max(70, Math.min(88, height * 0.12));
+        const t2 = t1 * 2;
+        const t3 = t1 * 2.85;
+
+        const mode = Math.random();
+        if (mode < 0.35) {
+            // Alçak İskele
+            platforms.push({ x: baseX, y: groundY - t1, w: 145, h: 16, tier: 1 });
+            spawnGroundObstacle(baseX + 52);
+            collectibles.push({ x: baseX + 72, y: groundY - t1 - 30, radius: 15, type: 'PUDDING', collected: false, phase: 0 });
+        } else if (mode < 0.7) {
+            // 2 Katlı İskele -> Teras
+            platforms.push({ x: baseX, y: groundY - t1, w: 115, h: 16, tier: 1 });
+            platforms.push({ x: baseX + 135, y: groundY - t2, w: 135, h: 16, tier: 2 });
+            spawnGroundObstacle(baseX + 175);
+            collectibles.push({ x: baseX + 200, y: groundY - t2 - 30, radius: 15, type: 'RECEIPT_LEAF', collected: false, phase: 1 });
+        } else {
+            // 3 Katlı Merdiven -> Yüksek Çatı
+            platforms.push({ x: baseX, y: groundY - t1, w: 100, h: 16, tier: 1 });
+            platforms.push({ x: baseX + 115, y: groundY - t2, w: 105, h: 16, tier: 2 });
+            platforms.push({ x: baseX + 235, y: groundY - t3, w: 120, h: 16, tier: 3 });
+            spawnGroundObstacle(baseX + 145);
+            collectibles.push({ x: baseX + 295, y: groundY - t3 - 30, radius: 16, type: 'PUDDING', collected: false, phase: 2 });
+        }
+    }
+
+    function spawnGroundObstacle(xPos) {
+        const def = GROUND_OBSTACLE_TYPES[Math.floor(Math.random() * GROUND_OBSTACLE_TYPES.length)];
+        groundObstacles.push({
+            x: xPos !== undefined ? xPos : width + 40,
+            w: 44, h: 52,
+            type: def.key, label: def.label, color: def.color, reply: def.reply,
+            passed: false, converted: false
+        });
+    }
+
+    function spawnCitizen() {
+        const q = CITIZEN_QUESTIONS[Math.floor(Math.random() * CITIZEN_QUESTIONS.length)];
+        citizens.push({
+            x: width + 50,
+            w: 28, h: 48,
+            extraSpeed: 55 + Math.random() * 45,
+            question: q,
+            passed: false
+        });
+    }
+
+    function drawPlatforms() {
+        platforms.forEach(pl => {
+            ctx.save();
+            ctx.fillStyle = pl.tier === 3 ? '#9a3412' : (pl.tier === 2 ? '#b45309' : '#d97706');
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 2.6;
+            ctx.beginPath(); ctx.roundRect(pl.x, pl.y, pl.w, pl.h, 6); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#fef08a';
+            for (let i = 10; i < pl.w - 10; i += 24) ctx.fillRect(pl.x + i, pl.y + 4, 12, 3);
+            ctx.restore();
+        });
+    }
+
+    function drawGroundObstacles() {
+        const groundY = getGroundY();
+        groundObstacles.forEach(obs => {
+            const topY = groundY - obs.h;
+            ctx.save();
+            ctx.fillStyle = obs.converted ? '#16a34a' : obs.color;
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 2.6;
+            ctx.beginPath(); ctx.roundRect(obs.x, topY, obs.w, obs.h, 8); ctx.fill(); ctx.stroke();
+
+            // Kafa / İkon
+            ctx.fillStyle = '#fed7aa';
+            ctx.beginPath(); ctx.arc(obs.x + obs.w / 2, topY + 15, 9, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+            // Etiket
+            ctx.font = '900 10px "Nunito", sans-serif';
+            ctx.fillStyle = '#fef08a';
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 3;
+            ctx.textAlign = 'center';
+            const txt = obs.converted ? 'USLU MÜKELLEF' : obs.label;
+            ctx.strokeText(txt, obs.x + obs.w / 2, topY - 6);
+            ctx.fillText(txt, obs.x + obs.w / 2, topY - 6);
+            ctx.restore();
+        });
+    }
+
+    function drawCitizens() {
+        const groundY = getGroundY();
+        citizens.forEach(ct => {
+            const topY = groundY - ct.h;
+            ctx.save();
+            // Vatandaş gövde
+            ctx.fillStyle = '#0284c7';
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 2.2;
+            ctx.beginPath(); ctx.roundRect(ct.x, topY + 16, ct.w, ct.h - 16, 6); ctx.fill(); ctx.stroke();
+            // Kafa
+            ctx.fillStyle = '#fed7aa';
+            ctx.beginPath(); ctx.arc(ct.x + ct.w / 2, topY + 9, 9, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            // Konuşma balonu
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath(); ctx.roundRect(ct.x - 42, topY - 26, 114, 20, 8); ctx.fill(); ctx.stroke();
+            ctx.font = '800 10px "Nunito", sans-serif';
+            ctx.fillStyle = '#0f172a';
+            ctx.textAlign = 'center';
+            ctx.fillText(ct.question, ct.x + 15, topY - 12);
+            ctx.restore();
+        });
+    }
+
+    // --- TOPLANABİLİR ÖDÜLLER ---
+    function drawCollectibles(dt) {
+        collectibles.forEach(item => {
+            if (item.collected) return;
+            item.phase += dt * 5;
+            const bobY = item.y + Math.sin(item.phase) * 5;
+            ctx.save(); ctx.translate(item.x, bobY);
+            const glow = ctx.createRadialGradient(0, 0, 4, 0, 0, 24);
+            glow.addColorStop(0, 'rgba(254, 240, 138, 0.95)');
+            glow.addColorStop(1, 'rgba(250, 204, 21, 0)');
+            ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(0, 0, 24, 0, Math.PI * 2); ctx.fill();
+
+            if (item.type === 'PUDDING') {
+                ctx.fillStyle = '#facc15'; ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2.4;
+                ctx.beginPath(); ctx.arc(0, 0, item.radius, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+                ctx.fillStyle = '#fef9c3'; ctx.beginPath(); ctx.arc(0, 0, item.radius - 3.5, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = '#b45309';
+                ctx.beginPath(); ctx.arc(-3, -2, 1.5, 0, Math.PI * 2); ctx.arc(3, 1, 1.5, 0, Math.PI * 2); ctx.arc(-1, 4, 1.5, 0, Math.PI * 2); ctx.fill();
+            } else {
+                ctx.fillStyle = '#22c55e'; ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2.4;
+                ctx.beginPath(); ctx.roundRect(-13, -13, 26, 26, 7); ctx.fill(); ctx.stroke();
+                ctx.font = '15px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('🌲', 0, 1);
+            }
+            ctx.restore();
+        });
+    }
+
+    // --- EFEKTLER & HUD ---
+    function spawnBurst(x, y, colors, count = 14) {
+        for (let i = 0; i < count; i++) {
+            const ang = (Math.PI * 2 * i) / count + Math.random() * 0.25;
+            const spd = 70 + Math.random() * 145;
+            particles.push({ x, y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, size: 4 + Math.random() * 3.5, color: colors[i % colors.length], life: 0.55, maxLife: 0.55 });
+        }
+    }
+
+    function addFloatText(x, y, text, color) {
+        floatingTexts.push({ x, y, text, color, life: 1.05 });
+    }
+
+    function updateHUD() {
+        if (state === STATE.RUNNER || (state === STATE.RELAY && pendingRelayTarget === STATE.RUNNER)) {
+            hudIdentityEl.textContent = '😎 MEMUR CENGO';
+            hudIdentityEl.className = 'identity-badge identity-cengo';
+            hudConfidenceBoxEl.classList.remove('hidden');
+            hudConfidenceEl.textContent = `${cengo.confidenceShields}/2 (${cengo.dodgeProgress}/3)`;
+        } else if (hero.isHero) {
+            hudIdentityEl.textContent = '🦸‍♂️ KAPTAN MEP';
+            hudIdentityEl.className = 'identity-badge identity-hero';
+            hudConfidenceBoxEl.classList.add('hidden');
+        } else {
+            hudIdentityEl.textContent = '👔 MEMUR MEP';
+            hudIdentityEl.className = 'identity-badge identity-memur';
+            hudConfidenceBoxEl.classList.add('hidden');
+        }
+
+        hudScoreEl.textContent = score;
+        hudDistEl.textContent = `${Math.floor(distance)}m`;
+        hudBestEl.textContent = bestScore;
+        hudEnergyFillEl.style.width = `${Math.min(100, (hero.energy / 3) * 100)}%`;
+
+        if (hero.energy >= 3 && (state === STATE.PLAYING || state === STATE.RUNNER)) {
+            sealPowerWrap.classList.remove('hidden');
+        } else {
+            sealPowerWrap.classList.add('hidden');
+        }
+    }
+
+    function addScore(pts) {
+        score += pts;
+        if (score > bestScore) {
+            if (!recordShown && bestScore > 0) {
+                recordShown = true;
+                addFloatText(width / 2, height * 0.3, 'YENİ REKOR!', '#facc15');
+                sfx.playRelay();
+            }
+            bestScore = score;
+            try { localStorage.setItem('kaptan_mep_sapanca_best', String(bestScore)); } catch (e) {}
+        }
+        updateHUD();
+    }
+
+    function awardCengoDodge(label) {
+        addScore(5);
+        sfx.playScore();
+        cengo.dodgeProgress += 1;
+        track('dodge', 1); bumpStreak();
+        if (cengo.dodgeProgress >= 3) {
+            cengo.dodgeProgress = 0;
+            if (cengo.confidenceShields < 2) {
+                cengo.confidenceShields += 1;
+                addFloatText(cengo.x + 24, cengo.y - 84, 'ÖZGÜVEN +1 KALKAN!', '#38bdf8');
+                sfx.playTransform();
+            }
+        }
+        if (label) addFloatText(cengo.x + 36, cengo.y - 60, label, '#facc15');
+        updateHUD();
+    }
+
+    function activateSealPower() {
+        if ((state !== STATE.PLAYING && state !== STATE.RUNNER) || hero.energy < 3) return;
+        hero.energy = 0;
+        track('seal', 1);
+        sfx.playSealBlast();
+        shakeTimer = 0.26;
+        flashColor = 'rgba(250, 204, 21, 0.35)';
+        flashTimer = 0.22;
+
+        const px = state === STATE.RUNNER ? cengo.x : hero.x;
+        const py = state === STATE.RUNNER ? cengo.y - 36 : hero.y;
+        sealWaves.push({ x: px, y: py, radius: 20, maxRadius: Math.max(width, height) * 0.75, life: 0.5 });
+
+        let sealedCount = 0;
+        if (state === STATE.PLAYING) {
+            hero.isHero = true;
+            obstacles.forEach(obs => {
+                if (!obs.sealed && obs.x > hero.x - 40 && obs.x < width + 60) {
+                    obs.sealed = true; sealedCount++;
+                }
+            });
+        } else {
+            groundObstacles.forEach(obs => {
+                if (!obs.converted && obs.x > cengo.x - 30 && obs.x < width + 60) {
+                    obs.converted = true; sealedCount++;
+                }
+            });
+        }
+        const bonus = sealedCount > 0 ? sealedCount * 15 : 15;
+        addScore(bonus);
+        addFloatText(px + 30, py - 24, `MÜHÜRLENDİ! +${bonus}`, '#facc15');
+        updateHUD();
+    }
+
+    // --- BAYRAK YARIŞI SİNEMATİĞİ (HER 300M) ---
+    function triggerRelayCinematic() {
+        nextRelayDist += RELAY_STEP;
+        const toCengo = (state === STATE.PLAYING);
+        pendingRelayTarget = toCengo ? STATE.RUNNER : STATE.PLAYING;
+        state = STATE.RELAY;
+        sfx.playRelay();
+
+        relayBadgeEl.textContent = `${Math.floor(distance)}M BAYRAK YARIŞI!`;
+        if (toCengo) {
+            relayTitleEl.textContent = 'CENGO SAHADA!';
+            relayPortraitEl.innerHTML = CENGO_PORTRAIT_SVG;
+            relayQuoteEl.textContent = '"Görevi devralıyorum reyiz!"';
+            relayGoBtn.textContent = '🏃 KOŞUYA BAŞLA';
+        } else {
+            relayTitleEl.textContent = 'KAPTAN MEP DÖNDÜ!';
+            relayPortraitEl.innerHTML = MEP_PORTRAIT_SVG;
+            relayQuoteEl.textContent = '"Bu tam Kaptan MEP\'e göre!"';
+            relayGoBtn.textContent = '🚀 UÇUŞA DEVAM';
+        }
+
+        sealPowerWrap.classList.add('hidden');
+        relayScreen.classList.remove('hidden');
+    }
+
+    function continueFromRelay() {
+        relayScreen.classList.add('hidden');
+        obstacles = [];
+        collectibles = [];
+        platforms = [];
+        groundObstacles = [];
+        citizens = [];
+        distSinceSpawn = 0;
+        distSincePlatform = 0;
+        distSinceCitizen = 0;
+
+        if (pendingRelayTarget === STATE.RUNNER) {
+            state = STATE.RUNNER;
+            cengo.y = getGroundY();
+            cengo.vy = 0;
+            cengo.jumpsLeft = 2;
+            cengo.onGround = true;
+            cengo.invulnTimer = 1.0;
+        } else {
+            state = STATE.PLAYING;
+            hero.y = height * 0.44;
+            hero.vy = 0;
+            hero.isHero = true;
+            hero.invulnTimer = 1.0;
+        }
+        updateHUD();
+        lastTime = performance.now();
+    }
+
+    // --- OYUN AKIŞI ---
+    function startGame() {
+        sfx.init();
+        score = 0;
+        recordShown = false;
+        streak = 0;
+        distance = 0;
+        nextRelayDist = RELAY_STEP;
+        obstacles = []; collectibles = []; platforms = []; groundObstacles = []; citizens = [];
+        particles = []; floatingTexts = []; sealWaves = [];
+        distSinceSpawn = 0; distSincePlatform = 0; distSinceCitizen = 0;
+
+        hero.y = height * 0.44; hero.vy = 0; hero.rotation = 0;
+        hero.isHero = false; hero.energy = 1; hero.invulnTimer = 0;
+
+        cengo.y = getGroundY(); cengo.vy = 0; cengo.jumpsLeft = 2; cengo.onGround = true;
+        cengo.confidenceShields = 0; cengo.dodgeProgress = 0; cengo.invulnTimer = 0;
+
+        startScreen.classList.add('hidden');
+        gameoverScreen.classList.add('hidden');
+        pauseScreen.classList.add('hidden');
+        relayScreen.classList.add('hidden');
+        hudEl.classList.remove('hidden');
+
+        state = STATE.PLAYING;
+        updateHUD();
+        doAction();
+    }
+
+    function doAction() {
+        if (state === STATE.PLAYING) {
+            hero.vy = -Math.max(400, Math.min(490, height * 0.65));
+            sfx.playJump();
+        } else if (state === STATE.RUNNER) {
+            if (cengo.jumpsLeft > 0) {
+                cengo.vy = cengo.jumpsLeft === 2 ? -Math.max(520, height * 0.78) : -Math.max(460, height * 0.68);
+                cengo.jumpsLeft -= 1;
+                cengo.onGround = false;
+                sfx.playJump();
+                spawnBurst(cengo.x, cengo.y, ['#fef08a', '#38bdf8'], 6);
+            }
+        }
+    }
+
+    function getRankInfo(pts) {
+        if (pts >= 450) return { title: '🏆 Efsane Gelir Uzmanı', quote: 'Sapanca Gölü tertemiz, tüm kaçak yapılar mühürlendi ve vergiler kuruşuna kadar tahsil edildi!' };
+        if (pts >= 250) return { title: '🌲 Sapanca Gölü Koruyucusu', quote: 'Samanlı Dağları nefes aldı! Hoyrat bungalovcular Kaptan MEP ve Cengo\'yu görünce fiş kesiyor.' };
+        if (pts >= 100) return { title: '📜 Kıdemli Gelir Uzman Yardımcısı', quote: 'Harika gidiyorsun! Biraz daha puding ve başarılı atlayışla göl koruyuculuğuna az kaldı.' };
+        return { title: '👔 Çaylak Gelir Uzman Yardımcısı (Arşivci)', quote: 'İlk denetim macerası için iyi başlangıç! Muzlu pudingleri ve Cengo\'nun özgüven kalkanlarını unutma.' };
+    }
+
+    function triggerGameOver() {
+        if (state === STATE.GAMEOVER) return;
+        state = STATE.GAMEOVER;
+        if (navigator.vibrate) navigator.vibrate(180);
+        sfx.playGameOver();
+        shakeTimer = 0.32;
+        flashColor = 'rgba(239, 68, 68, 0.35)';
+        flashTimer = 0.2;
+
+        sealPowerWrap.classList.add('hidden');
+        hudEl.classList.add('hidden');
+
+        const rank = getRankInfo(score);
+        rankBannerEl.textContent = `Unvan: ${rank.title}`;
+        gameoverQuoteEl.textContent = `"${rank.quote}"`;
+        goScoreEl.textContent = score;
+        goBestEl.textContent = `${Math.floor(distance)}m / ${bestScore}`;
+        startBestEl.textContent = bestScore;
+
+        saveMeta();
+        const gap = bestScore - score;
+        overPanel.innerHTML = (gap > 0 ? `<div>🔥 Rekora sadece <b>${gap}</b> puan kaldı!</div>` : '') + missionHTML();
+        startPanel.innerHTML = missionHTML();
+        setTimeout(() => { if (state === STATE.GAMEOVER) gameoverScreen.classList.remove('hidden'); }, 380);
+    }
+
+    function togglePause() {
+        if (state === STATE.PLAYING || state === STATE.RUNNER) {
+            pausedFromState = state;
+            state = STATE.PAUSED;
+            pauseScreen.classList.remove('hidden');
+            sealPowerWrap.classList.add('hidden');
+        } else if (state === STATE.PAUSED) {
+            state = pausedFromState;
+            pauseScreen.classList.add('hidden');
+            updateHUD();
+            lastTime = performance.now();
+        }
+    }
+
+    // --- FİZİK & GÜNCELLEME DÖNGÜSÜ ---
+    function update(dt) {
+        globalTime += dt;
+        if (shakeTimer > 0) shakeTimer = Math.max(0, shakeTimer - dt);
+        if (flashTimer > 0) flashTimer = Math.max(0, flashTimer - dt);
+
+        if (state === STATE.START) {
+            hero.y = height * 0.44 + Math.sin(globalTime * 3.5) * 14;
+            hero.rotation = Math.sin(globalTime * 3.5) * 0.06;
+            hero.isHero = Math.floor(globalTime / 2.2) % 2 === 1;
+            return;
+        }
+
+        if (state !== STATE.PLAYING && state !== STATE.RUNNER) return;
+
+        const speed = getSpeed();
+        distance += (speed * dt) / 14;
+        track('dist', distance);
+        if (distance >= nextRelayDist) {
+            triggerRelayCinematic();
+            return;
+        }
+
+        if (state === STATE.PLAYING) {
+            if (hero.invulnTimer > 0) hero.invulnTimer = Math.max(0, hero.invulnTimer - dt);
+            const gravity = Math.max(1160, Math.min(1480, height * 1.95));
+            hero.vy += gravity * dt;
+            hero.y += hero.vy * dt;
+            hero.rotation += (Math.max(-0.45, Math.min(1.0, hero.vy / 640)) - hero.rotation) * Math.min(1, dt * 14);
+
+            const spacing = isMobileNarrow() ? Math.max(255, width * 0.78) : Math.max(280, Math.min(350, width * 0.56));
+            distSinceSpawn += speed * dt;
+            if (distSinceSpawn >= spacing) { spawnObstacle(); distSinceSpawn = 0; }
+
+            for (let i = obstacles.length - 1; i >= 0; i--) {
+                const obs = obstacles[i];
+                obs.x -= speed * dt;
+                if (!obs.passed && obs.x + obs.width < hero.x) {
+                    obs.passed = true; addScore(1); sfx.playScore();
+                    if (!obs.sealed) {
+                        track('pass', 1); bumpStreak();
+                        const margin = Math.min(hero.y - hero.radius - obs.gapTop, obs.gapBottom - hero.y - hero.radius);
+                        if (margin < 12) { addScore(3); track('near', 1); addFloatText(hero.x + 30, hero.y - 30, 'KIL PAYI! +3', '#f472b6'); }
+                    }
+                }
+                if (obs.x + obs.width < -80) obstacles.splice(i, 1);
+            }
+
+            const groundY = getGroundY();
+            if (hero.y + hero.radius >= groundY || hero.y - hero.radius < 0) {
+                if (hero.y - hero.radius < 0) { hero.y = hero.radius; hero.vy = 0; }
+                else { hero.y = groundY - hero.radius; triggerGameOver(); return; }
+            }
+
+            const hitR = hero.radius * 0.76;
+            for (const obs of obstacles) {
+                if (obs.sealed) continue;
+                if (hero.x + hitR > obs.x + 5 && hero.x - hitR < obs.x + obs.width - 5) {
+                    if (hero.y - hitR < obs.gapTop || hero.y + hitR > obs.gapBottom) {
+                        if (hero.isHero && hero.invulnTimer <= 0) {
+                            streak = 0; hero.isHero = false; hero.invulnTimer = 1.4; obs.sealed = true;
+                            sfx.playShieldSave(); shakeTimer = 0.22;
+                            spawnBurst(hero.x, hero.y, ['#38bdf8', '#facc15', '#ffffff'], 14);
+                            addFloatText(hero.x, hero.y - 26, 'KALKAN KORUDU!', '#38bdf8');
+                            updateHUD();
+                        } else if (hero.invulnTimer <= 0) {
+                            triggerGameOver(); return;
+                        }
+                    }
+                }
+            }
+        } else if (state === STATE.RUNNER) {
+            if (cengo.invulnTimer > 0) cengo.invulnTimer = Math.max(0, cengo.invulnTimer - dt);
+            const prevY = cengo.y;
+            const gravity = Math.max(1420, Math.min(1820, height * 2.5));
+            cengo.vy += gravity * dt;
+            cengo.y += cengo.vy * dt;
+            cengo.onGround = false;
+
+            // 3 Katlı Platform Üzerine İnme
+            for (const pl of platforms) {
+                pl.x -= speed * dt;
+                if (cengo.vy >= 0 && prevY <= pl.y + 8 && cengo.y >= pl.y && cengo.x + 12 > pl.x && cengo.x - 12 < pl.x + pl.w) {
+                    cengo.y = pl.y; cengo.vy = 0; cengo.onGround = true; cengo.jumpsLeft = 2;
+                }
+            }
+            platforms = platforms.filter(pl => pl.x + pl.w > -60);
+
+            const groundY = getGroundY();
+            if (cengo.y >= groundY) {
+                cengo.y = groundY; cengo.vy = 0; cengo.onGround = true; cengo.jumpsLeft = 2;
+            }
+
+            // Platform ve Engel Çıkışları (Telefonda Ferah Aralık)
+            const platSpacing = isMobileNarrow() ? Math.max(380, width * 1.15) : 430;
+            distSincePlatform += speed * dt;
+            if (distSincePlatform >= platSpacing) { spawnPlatformCombo(); distSincePlatform = 0; }
+
+            const citizenSpacing = isMobileNarrow() ? Math.max(460, width * 1.35) : 520;
+            distSinceCitizen += speed * dt;
+            if (distSinceCitizen >= citizenSpacing && !groundObstacles.some(o => o.x > width - 220)) { spawnCitizen(); distSinceCitizen = 0; }
+
+            for (let i = groundObstacles.length - 1; i >= 0; i--) {
+                const obs = groundObstacles[i];
+                obs.x -= speed * dt;
+                if (!obs.passed && obs.x + obs.w < cengo.x - 10) {
+                    obs.passed = true; obs.converted = true;
+                    awardCengoDodge(obs.reply);
+                }
+                if (!obs.converted && cengo.invulnTimer <= 0) {
+                    const topY = groundY - obs.h;
+                    if (cengo.x + 12 > obs.x + 4 && cengo.x - 12 < obs.x + obs.w - 4 && cengo.y > topY + 6 && cengo.y - cengo.h < groundY) {
+                        if (cengo.confidenceShields > 0) {
+                            streak = 0; cengo.confidenceShields -= 1; cengo.invulnTimer = 1.3; obs.converted = true;
+                            sfx.playShieldSave(); shakeTimer = 0.2;
+                            addFloatText(cengo.x + 20, cengo.y - 72, 'SAKİN OL, HALLEDERİZ!', '#38bdf8');
+                            updateHUD();
+                        } else {
+                            triggerGameOver(); return;
+                        }
+                    }
+                }
+                if (obs.x + obs.w < -80) groundObstacles.splice(i, 1);
+            }
+
+            for (let i = citizens.length - 1; i >= 0; i--) {
+                const ct = citizens[i];
+                ct.x -= (speed + ct.extraSpeed) * dt;
+                if (!ct.passed && ct.x + ct.w < cengo.x - 10) {
+                    ct.passed = true;
+                    awardCengoDodge('Cengo: Murat Bey\'e sorun!');
+                }
+                if (!ct.passed && cengo.invulnTimer <= 0) {
+                    const topY = groundY - ct.h;
+                    if (cengo.x + 10 > ct.x + 3 && cengo.x - 10 < ct.x + ct.w - 3 && cengo.y > topY + 8 && cengo.y - cengo.h < groundY) {
+                        if (cengo.confidenceShields > 0) {
+                            streak = 0; cengo.confidenceShields -= 1; cengo.invulnTimer = 1.3; ct.passed = true;
+                            sfx.playShieldSave(); shakeTimer = 0.2;
+                            addFloatText(cengo.x + 20, cengo.y - 72, 'ÖZGGÜVEN KURTARDI!', '#38bdf8');
+                            updateHUD();
+                        } else {
+                            triggerGameOver(); return;
+                        }
+                    }
+                }
+                if (ct.x + ct.w < -120) citizens.splice(i, 1);
+            }
+        }
+
+        // Ödülleri Güncelle (Her iki faz için)
+        for (let i = collectibles.length - 1; i >= 0; i--) {
+            const item = collectibles[i];
+            item.x -= speed * dt;
+            const px = state === STATE.RUNNER ? cengo.x : hero.x;
+            const py = state === STATE.RUNNER ? cengo.y - 34 : hero.y;
+            if (!item.collected && Math.hypot(px - item.x, py - item.y) < 38) {
+                item.collected = true;
+                hero.energy = Math.min(3, hero.energy + 1);
+                if (item.type === 'PUDDING') {
+                    track('pudding', 1);
+                    if (state === STATE.PLAYING) hero.isHero = true;
+                    addScore(10); sfx.playTransform();
+                    spawnBurst(item.x, item.y, ['#facc15', '#22c55e', '#ffffff'], 12);
+                    addFloatText(item.x, item.y - 16, 'MUZLU PUDİNG! +10', '#facc15');
+                } else {
+                    addScore(5); sfx.playScore();
+                    addFloatText(item.x, item.y - 16, 'FİDAN & FATURA! +5', '#22c55e');
+                }
+            }
+            if (item.collected || item.x < -60) collectibles.splice(i, 1);
+        }
+
+        for (let i = sealWaves.length - 1; i >= 0; i--) {
+            const sw = sealWaves[i];
+            sw.radius += (sw.maxRadius / 0.5) * dt; sw.life -= dt;
+            if (sw.life <= 0) sealWaves.splice(i, 1);
+        }
+        for (let i = particles.length - 1; i >= 0; i--) {
+            const p = particles[i];
+            p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt;
+            if (p.life <= 0) particles.splice(i, 1);
+        }
+        for (let i = floatingTexts.length - 1; i >= 0; i--) {
+            const ft = floatingTexts[i];
+            ft.y -= 42 * dt; ft.life -= dt;
+            if (ft.life <= 0) floatingTexts.splice(i, 1);
+        }
+        updateHUD();
+    }
+
+    function render(dt) {
+        ctx.save();
+        if (shakeTimer > 0) {
+            const mag = shakeTimer * 24;
+            ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
+        }
+
+        drawSapancaBackground(dt);
+
+        if (state === STATE.RUNNER || (state === STATE.RELAY && pendingRelayTarget === STATE.RUNNER)) {
+            drawPlatforms();
+            drawGroundObstacles();
+            drawCitizens();
+            drawCollectibles(dt);
+            drawCengoRunner(cengo.x, cengo.y, globalTime);
+        } else {
+            drawObstacles();
+            drawCollectibles(dt);
+            const charScale = Math.max(0.92, Math.min(1.14, width / 420));
+            drawCharacter(hero.x, hero.y, charScale, hero.rotation, globalTime);
+        }
+
+        sealWaves.forEach(sw => {
+            ctx.save(); ctx.globalAlpha = Math.max(0, sw.life * 2);
+            ctx.strokeStyle = '#facc15'; ctx.lineWidth = 8;
+            ctx.beginPath(); ctx.arc(sw.x, sw.y, sw.radius, 0, Math.PI * 2); ctx.stroke();
+            ctx.restore();
+        });
+
+        particles.forEach(p => {
+            ctx.save(); ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+            ctx.fillStyle = p.color; ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1.2;
+            ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            ctx.restore();
+        });
+
+        floatingTexts.forEach(ft => {
+            ctx.save(); ctx.globalAlpha = Math.min(1, ft.life * 1.4);
+            ctx.font = '900 21px "Bangers", cursive'; ctx.textAlign = 'center';
+            ctx.fillStyle = ft.color; ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 4;
+            ctx.strokeText(ft.text, ft.x, ft.y); ctx.fillText(ft.text, ft.x, ft.y);
+            ctx.restore();
+        });
+
+        if (flashTimer > 0 && flashColor) {
+            ctx.fillStyle = flashColor; ctx.fillRect(0, 0, width, height);
+        }
+        ctx.restore();
+    }
+
+    function loop(ts) {
+        if (!lastTime) lastTime = ts;
+        const dt = Math.min((ts - lastTime) / 1000, 0.05);
+        lastTime = ts;
+        update(dt);
+        render(dt);
+        requestAnimationFrame(loop);
+    }
+
+    function onCanvasTouch(e) {
+        if (e.target.closest('button')) return;
+        if (state === STATE.PLAYING || state === STATE.RUNNER) {
+            if (e.cancelable) e.preventDefault();
+            doAction();
+        }
+    }
+
+    canvas.addEventListener('pointerdown', (e) => {
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        onCanvasTouch(e);
+    });
+
+    window.addEventListener('keydown', (e) => {
+        if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
+            if (state === STATE.PLAYING || state === STATE.RUNNER) { e.preventDefault(); doAction(); }
+            else if (state === STATE.RELAY) { e.preventDefault(); continueFromRelay(); }
+            else if (state === STATE.START || (state === STATE.GAMEOVER && !gameoverScreen.classList.contains('hidden'))) { e.preventDefault(); startGame(); }
+        } else if (e.code === 'KeyX' || e.code === 'Enter') {
+            if ((state === STATE.PLAYING || state === STATE.RUNNER) && hero.energy >= 3) { e.preventDefault(); activateSealPower(); }
+        } else if (e.code === 'Escape' || e.code === 'KeyP') {
+            if (state === STATE.PLAYING || state === STATE.RUNNER || state === STATE.PAUSED) togglePause();
+        }
+    });
+
+    sealBtn.addEventListener('click', (e) => { e.stopPropagation(); activateSealPower(); });
+    sealBtn.addEventListener('touchstart', (e) => { e.preventDefault(); e.stopPropagation(); activateSealPower(); }, { passive: false });
+
+    startBtn.addEventListener('click', startGame);
+    relayGoBtn.addEventListener('click', continueFromRelay);
+    retryBtn.addEventListener('click', startGame);
+    pauseBtn.addEventListener('click', togglePause);
+    resumeBtn.addEventListener('click', togglePause);
+    restartPauseBtn.addEventListener('click', startGame);
+    muteBtn.addEventListener('click', () => sfx.toggleMute());
+
+    // Başka uygulamaya geçince oyunu duraklat
+    document.addEventListener('visibilitychange', () => {
+        if (document.hidden && (state === STATE.PLAYING || state === STATE.RUNNER)) togglePause();
+    });
+
+    // --- GÖREV, SEVİYE VE SERİ SİSTEMİ ---
+    const MISSION_DEFS = [
+        { key: 'pudding', text: 'puding ye', base: 3 },
+        { key: 'pass', text: 'engelden uçarak geç', base: 8 },
+        { key: 'dodge', text: 'Cengo ile engel atlat', base: 4 },
+        { key: 'seal', text: 'kez mühür bas', base: 1 },
+        { key: 'near', text: 'kıl payı geçiş yap', base: 2 },
+        { key: 'dist', text: 'metre git (tek turda)', base: 250 }
+    ];
+    let meta = { level: 1, next: 3, list: [] };
+    try { const m = JSON.parse(localStorage.getItem('kaptan_mep_gorev')); if (m && Array.isArray(m.list)) meta = m; } catch (e) {}
+    let streak = 0;
+
+    function newMission(i) {
+        const d = MISSION_DEFS[i % MISSION_DEFS.length];
+        const goal = Math.round(d.base * (1 + (meta.level - 1) * 0.35));
+        return { key: d.key, text: d.text, goal, have: 0 };
+    }
+    while (meta.list.length < 3) meta.list.push(newMission(meta.list.length));
+
+    function saveMeta() { try { localStorage.setItem('kaptan_mep_gorev', JSON.stringify(meta)); } catch (e) {} }
+
+    function track(key, value) {
+        meta.list.forEach((m, i) => {
+            if (m.key !== key) return;
+            m.have = key === 'dist' ? Math.max(m.have, value) : m.have + value;
+            if (m.have < m.goal) return;
+            meta.level += 1;
+            meta.list[i] = newMission(meta.next++);
+            while (meta.list.some((o, j) => j !== i && o.key === meta.list[i].key)) meta.list[i] = newMission(meta.next++);
+            addFloatText(width / 2, height * 0.24, `GÖREV TAMAM! SEVİYE ${meta.level}`, '#4ade80');
+            sfx.playTransform();
+            saveMeta();
+        });
+    }
+
+    // Art arda 5 başarılı geçiş = giderek büyüyen bonus
+    function bumpStreak() {
+        streak += 1;
+        if (streak % 5 === 0) {
+            const bonus = Math.min(25, streak);
+            addScore(bonus);
+            addFloatText(width / 2, height * 0.36, `${streak}'Lİ SERİ! +${bonus}`, '#fb923c');
+        }
+    }
+
+    function missionHTML() {
+        return `<b>⭐ Seviye ${meta.level} • Görevler</b>` + meta.list.map(m =>
+            `<div>▫️ ${m.goal} ${m.text} <b>(${Math.min(m.goal, Math.floor(m.have))}/${m.goal})</b></div>`).join('');
+    }
+    function makePanel(beforeEl) {
+        const el = document.createElement('div');
+        el.style.cssText = 'font-size:0.8rem;color:#0f172a;background:#fff;border:2.5px solid #0f172a;border-radius:12px;padding:6px 8px;margin:6px 0 10px;text-align:left;';
+        beforeEl.parentNode.insertBefore(el, beforeEl);
+        return el;
+    }
+    const startPanel = makePanel(startBtn);
+    const overPanel = makePanel(retryBtn);
+    startPanel.innerHTML = missionHTML();
+
+    requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
