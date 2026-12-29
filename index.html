@@ -456,12 +456,12 @@
 
             <div class="story-box">
                 Gündüzleri <strong>Sapanca Vergi Dairesi</strong>'nde sakin, gözlüklü memur <strong>MEP</strong>...<br>
-                Muzlu pudingini yiyince <strong>KAPTAN MEP</strong> olur! Her <strong>300 metrede</strong> bayrak değişir ve sahaya güneş gözlüklü <strong>Cengo</strong> iner!
+                Muzlu pudingini yiyince <strong>KAPTAN MEP</strong> olur! <span id="hikaye-ek"></span>
             </div>
 
             <div class="legend-grid">
                 <div class="legend-item">🍮 Muzlu Puding: +10 & Kalkan</div>
-                <div class="legend-item">🔁 Her 300m: Bayrak Yarışı</div>
+                <div class="legend-item">🔁 Her 500m: Bayrak Yarışı</div>
                 <div class="legend-item">🏃 Cengo: 3 Katlı Platform Koşu</div>
                 <div class="legend-item">😎 Her 3 Atlayış: +1 Özgüven</div>
             </div>
@@ -471,6 +471,7 @@
                 <div id="start-best" class="stat-value" style="color: #dc2626;">0</div>
             </div>
 
+            <div id="mod-kutu" style="margin-bottom:10px"></div>
             <button id="start-btn" class="comic-btn">🚀 GÖREVE BAŞLA</button>
 
             <div class="controls-hint">
@@ -479,10 +480,10 @@
         </div>
     </div>
 
-    <!-- Sinematik Bayrak Yarışı Ekranı (300m'de bir) -->
+    <!-- Sinematik Bayrak Yarışı Ekranı (500m'de bir) -->
     <div id="relay-screen" class="overlay hidden">
         <div class="comic-card">
-            <div id="relay-badge" class="comic-pill-badge" style="background:#dc2626; color:#fff;">300M BAYRAK YARIŞI!</div>
+            <div id="relay-badge" class="comic-pill-badge" style="background:#dc2626; color:#fff;">500M BAYRAK YARIŞI!</div>
             <h2 id="relay-title" class="comic-title" style="font-size: 2.35rem;">GÖREV DEĞİŞİMİ</h2>
             <div id="relay-portrait" class="relay-portrait-wrap"></div>
             <div id="relay-quote" class="speech-bubble">"Görevi devralıyorum reyiz!"</div>
@@ -700,12 +701,12 @@
         START: 'START',
         PLAYING: 'PLAYING',     // Kaptan MEP uçuş
         RUNNER: 'RUNNER',       // Cengo 3 katlı platform koşusu
-        RELAY: 'RELAY',         // 300m Bayrak yarışı sinematiği
+        RELAY: 'RELAY',         // 500m Bayrak yarışı sinematiği
         PAUSED: 'PAUSED',
         GAMEOVER: 'GAMEOVER'
     };
 
-    const RELAY_STEP = 300;
+    const RELAY_STEP = 500;
     const CITIZEN_QUESTIONS = [
         'Abi fiş nereye?',
         'Beyanname ne zaman?',
@@ -728,6 +729,8 @@
 
     let width = 0, height = 0, dpr = 1;
     let score = 0, distance = 0, nextRelayDist = RELAY_STEP;
+    let cengoAcik = false, soloMod = false, surprizTuru = false, relayNo = 0;
+    try { cengoAcik = localStorage.getItem('kaptan_mep_cengo') === '1'; soloMod = localStorage.getItem('kaptan_mep_solo') === '1'; } catch (e) {}
     let bestScore = 0;
     try { bestScore = parseInt(localStorage.getItem('kaptan_mep_sapanca_best') || '0', 10) || 0; } catch (e) {}
     startBestEl.textContent = bestScore;
@@ -1169,7 +1172,7 @@
     }
 
     // --- HAVA ENGELLERİ (BUNGALOV & KAYIT DIŞI KULELERİ) ---
-    function spawnObstacle() {
+    function spawnObstacle(atX) {
         const groundH = getGroundH();
         const playableH = height - groundH;
         const gapHeight = Math.max(162, Math.min(215, playableH * 0.29));
@@ -1177,7 +1180,7 @@
         const gapCenter = minMargin + gapHeight / 2 + Math.random() * (playableH - minMargin * 2 - gapHeight);
         const obsWidth = Math.max(68, Math.min(84, width * 0.15));
         const type = Math.random() < 0.6 ? 'BUNGALOW' : 'TAX_EVADER';
-        const obsX = width + obsWidth + 24;
+        const obsX = atX || (width + obsWidth + 24);
 
         obstacles.push({
             x: obsX, width: obsWidth,
@@ -1269,9 +1272,9 @@
     }
 
     // --- 3 KATMANLI PLATFORMLAR, ENGELLER & VATANDAŞLAR (CENGO) ---
-    function spawnPlatformCombo() {
+    function spawnPlatformCombo(atX) {
         const groundY = getGroundY();
-        const baseX = width + 40;
+        const baseX = atX || width + 40;
         const t1 = Math.max(70, Math.min(88, height * 0.12));
         const t2 = t1 * 2;
         const t3 = t1 * 2.85;
@@ -1516,9 +1519,10 @@
         updateHUD();
     }
 
-    // --- BAYRAK YARIŞI SİNEMATİĞİ (HER 300M) ---
+    // --- BAYRAK YARIŞI SİNEMATİĞİ (HER 500M) ---
     function triggerRelayCinematic() {
-        nextRelayDist += RELAY_STEP;
+        relayNo += 1;
+        nextRelayDist += surprizTuru ? 500 : ([400, 500][relayNo - 1] || 500);
         const toCengo = (state === STATE.PLAYING);
         pendingRelayTarget = toCengo ? STATE.RUNNER : STATE.PLAYING;
         state = STATE.RELAY;
@@ -1537,6 +1541,12 @@
             relayGoBtn.textContent = '🚀 UÇUŞA DEVAM';
         }
 
+        if (!cengoAcik && toCengo) {
+            cengoAcik = true; soloMod = false;
+            try { localStorage.setItem('kaptan_mep_cengo', '1'); } catch (e) {}
+            relayBadgeEl.textContent = '🎉 SÜRPRİZ! KİLİT AÇILDI';
+            yenileKilit();
+        }
         sealPowerWrap.classList.add('hidden');
         relayScreen.classList.remove('hidden');
     }
@@ -1559,6 +1569,7 @@
             cengo.jumpsLeft = 2;
             cengo.onGround = true;
             cengo.invulnTimer = 1.0;
+            cengo.confidenceShields = Math.max(1, cengo.confidenceShields);
         } else {
             state = STATE.PLAYING;
             hero.y = height * 0.44;
@@ -1566,8 +1577,22 @@
             hero.isHero = true;
             hero.invulnTimer = 1.0;
         }
+        prefillRoad();
         updateHUD();
         lastTime = performance.now();
+    }
+
+    function prefillRoad() {
+        const kosu = state === STATE.RUNNER;
+        const ilk = (kosu ? cengo.x : hero.x) + getSpeed() * 1.6;
+        if (ilk > width - 100) return; // dar ekranda (telefon) değişiklik yok
+        const aralik = kosu ? 430 : Math.max(280, Math.min(350, width * 0.56));
+        let son = ilk;
+        for (let x = ilk; x < width + 50; x += aralik) {
+            if (kosu) spawnPlatformCombo(x); else spawnObstacle(x);
+            son = x;
+        }
+        if (kosu) distSincePlatform = width + 50 - son; else distSinceSpawn = width + 50 - son;
     }
 
     // --- OYUN AKIŞI ---
@@ -1577,7 +1602,8 @@
         recordShown = false;
         streak = 0;
         distance = 0;
-        nextRelayDist = RELAY_STEP;
+        relayNo = 0; surprizTuru = !cengoAcik;
+        nextRelayDist = surprizTuru ? 1000 : (soloMod ? Infinity : 300);
         obstacles = []; collectibles = []; platforms = []; groundObstacles = []; citizens = [];
         particles = []; floatingTexts = []; sealWaves = [];
         distSinceSpawn = 0; distSincePlatform = 0; distSinceCitizen = 0;
@@ -1595,6 +1621,7 @@
         hudEl.classList.remove('hidden');
 
         state = STATE.PLAYING;
+        prefillRoad();
         updateHUD();
         doAction();
     }
@@ -1616,13 +1643,24 @@
 
     function getRankInfo(pts) {
         if (pts >= 450) return { title: '🏆 Efsane Gelir Uzmanı', quote: 'Sapanca Gölü tertemiz, tüm kaçak yapılar mühürlendi ve vergiler kuruşuna kadar tahsil edildi!' };
-        if (pts >= 250) return { title: '🌲 Sapanca Gölü Koruyucusu', quote: 'Samanlı Dağları nefes aldı! Hoyrat bungalovcular Kaptan MEP ve Cengo\'yu görünce fiş kesiyor.' };
+        if (pts >= 250) return { title: '🌲 Sapanca Gölü Koruyucusu', quote: 'Sapanca Dağları nefes aldı! Hoyrat bungalovcular Kaptan MEP ve Cengo\'yu görünce dağıldı.' };
         if (pts >= 100) return { title: '📜 Kıdemli Gelir Uzman Yardımcısı', quote: 'Harika gidiyorsun! Biraz daha puding ve başarılı atlayışla göl koruyuculuğuna az kaldı.' };
-        return { title: '👔 Çaylak Gelir Uzman Yardımcısı (Arşivci)', quote: 'İlk denetim macerası için iyi başlangıç! Muzlu pudingleri ve Cengo\'nun özgüven kalkanlarını unutma.' };
+        return { title: '👔 Çaylak Gelir Uzman Yardımcısı (Arşivci)', quote: 'İlk denetim macerası için iyi başlangıç!' };
     }
+
+    const SON_SOZ = {
+        mep: ['Olmadı be reyiz!', 'Ah... Pudinge dikkat!', 'Senin yapacağın işe Cengo!', 'Pelerinim bozuldu!'],
+        cengo: ['Beni ilgilendirmiyor hanımefendi, beni ilgilendirmiyor!!', 'İşim vardı ama neyse, gel abi bakalım işlemine.', 'Abi bu saatte mükellef mi gelir ya?!']
+    };
+    const sonSozEl = document.createElement('div');
+    sonSozEl.style.cssText = 'font-weight:900;font-size:1rem;color:#0f172a;background:#fef08a;border:2.5px solid #0f172a;border-radius:12px;padding:8px;margin:6px 0;';
+    gameoverQuoteEl.parentNode.insertBefore(sonSozEl, gameoverQuoteEl.nextSibling);
 
     function triggerGameOver() {
         if (state === STATE.GAMEOVER) return;
+        const kim = state === STATE.RUNNER ? 'cengo' : 'mep';
+        const liste = SON_SOZ[kim].filter(t => cengoAcik || !t.includes('Cengo'));
+        sonSozEl.textContent = (kim === 'mep' ? '🦸 Kaptan MEP: ' : '😎 Cengo: ') + liste[Math.floor(Math.random() * liste.length)];
         state = STATE.GAMEOVER;
         if (navigator.vibrate) navigator.vibrate(180);
         sfx.playGameOver();
@@ -1635,7 +1673,7 @@
 
         const rank = getRankInfo(score);
         rankBannerEl.textContent = `Unvan: ${rank.title}`;
-        gameoverQuoteEl.textContent = `"${rank.quote}"`;
+        gameoverQuoteEl.textContent = `"${cengoAcik ? rank.quote : rank.quote.split(' ve Cengo')[0] === rank.quote ? rank.quote : 'Sapanca Dağları nefes aldı! Hoyrat bungalovcular Kaptan MEP görünce dağıldı.'}"`;
         goScoreEl.textContent = score;
         goBestEl.textContent = `${Math.floor(distance)}m / ${bestScore}`;
         startBestEl.textContent = bestScore;
@@ -1761,7 +1799,13 @@
 
             const citizenSpacing = isMobileNarrow() ? Math.max(460, width * 1.35) : 520;
             distSinceCitizen += speed * dt;
-            if (distSinceCitizen >= citizenSpacing && !groundObstacles.some(o => o.x > width - 220)) { spawnCitizen(); distSinceCitizen = 0; }
+            if (distSinceCitizen >= citizenSpacing && !groundObstacles.some(o => o.x > width - 220)) {
+                spawnCitizen();
+                const ct = citizens[citizens.length - 1];
+                const t = (ct.x - cengo.x) / (speed + ct.extraSpeed);
+                if (groundObstacles.some(o => !o.converted && o.x > cengo.x && Math.abs((o.x - cengo.x) / speed - t) < 0.6)) citizens.pop();
+                else distSinceCitizen = 0;
+            }
 
             for (let i = groundObstacles.length - 1; i >= 0; i--) {
                 const obs = groundObstacles[i];
@@ -1793,17 +1837,10 @@
                     ct.passed = true;
                     awardCengoDodge('Cengo: Murat Bey\'e sorun!');
                 }
-                if (!ct.passed && cengo.invulnTimer <= 0) {
+                if (!ct.passed) {
                     const topY = groundY - ct.h;
                     if (cengo.x + 10 > ct.x + 3 && cengo.x - 10 < ct.x + ct.w - 3 && cengo.y > topY + 8 && cengo.y - cengo.h < groundY) {
-                        if (cengo.confidenceShields > 0) {
-                            streak = 0; cengo.confidenceShields -= 1; cengo.invulnTimer = 1.3; ct.passed = true;
-                            sfx.playShieldSave(); shakeTimer = 0.2;
-                            addFloatText(cengo.x + 20, cengo.y - 72, 'ÖZGGÜVEN KURTARDI!', '#38bdf8');
-                            updateHUD();
-                        } else {
-                            triggerGameOver(); return;
-                        }
+                        triggerGameOver(); return;
                     }
                 }
                 if (ct.x + ct.w < -120) citizens.splice(i, 1);
@@ -1998,7 +2035,7 @@
     }
 
     function missionHTML() {
-        return `<b>⭐ Seviye ${meta.level} • Görevler</b>` + meta.list.map(m =>
+        return `<b>⭐ Seviye ${meta.level} • Görevler</b>` + meta.list.filter(m => cengoAcik || m.key !== 'dodge').map(m =>
             `<div>▫️ ${m.goal} ${m.text} <b>(${Math.min(m.goal, Math.floor(m.have))}/${m.goal})</b></div>`).join('');
     }
     function makePanel(beforeEl) {
@@ -2010,6 +2047,41 @@
     const startPanel = makePanel(startBtn);
     const overPanel = makePanel(retryBtn);
     startPanel.innerHTML = missionHTML();
+
+    // --- CENGO KİLİDİ, MOD SEÇİMİ VE HİLE ---
+    function yenileKilit() {
+        const legend = document.querySelectorAll('#start-screen .legend-item');
+        [1, 2, 3].forEach(i => { if (legend[i]) legend[i].style.display = cengoAcik ? '' : 'none'; });
+        if (legend[1]) legend[1].textContent = '🔁 Bayrak: 300 • 400 • 500m';
+        document.getElementById('hikaye-ek').innerHTML = cengoAcik ? 'Bayrak yarışında sahaya güneş gözlüklü <strong>Cengo</strong> iner!' : '';
+        document.querySelector('#start-screen .controls-hint').textContent = cengoAcik ? '📱 Dokun / Boşluk: Uç (MEP) veya Çift Zıpla (Cengo) • 🔏 Mühür: X' : '📱 Dokun / Boşluk: Uç • 🔏 Mühür: X';
+        const kutu = document.getElementById('mod-kutu');
+        if (!cengoAcik) {
+            kutu.innerHTML = '<div style="font-weight:900;background:#fef08a;border:2.5px dashed #0f172a;border-radius:12px;padding:8px;color:#0f172a">❓ 1000 metrede sürpriz!</div>';
+        } else {
+            kutu.innerHTML = '';
+            [['🦸 Solo MEP', true], ['🤝 Bayrak Yarışı', false]].forEach(([ad, solo]) => {
+                const b = document.createElement('button');
+                b.type = 'button'; b.textContent = ad;
+                b.style.cssText = `font:900 0.85rem Nunito,sans-serif;margin:0 4px;padding:8px 12px;border:3px solid #0f172a;border-radius:12px;cursor:pointer;touch-action:manipulation;background:${soloMod === solo ? '#facc15' : '#fff'};color:#0f172a`;
+                b.onclick = () => { soloMod = solo; try { localStorage.setItem('kaptan_mep_solo', solo ? '1' : '0'); } catch (e) {} yenileKilit(); };
+                kutu.appendChild(b);
+            });
+        }
+        startPanel.innerHTML = missionHTML();
+    }
+    yenileKilit();
+
+    let hile = '';
+    window.addEventListener('keydown', e => {
+        hile = (hile + (e.key || '').toLowerCase()).slice(-3);
+        if (hile !== 'muz' || cengoAcik) return;
+        cengoAcik = true;
+        try { localStorage.setItem('kaptan_mep_cengo', '1'); } catch (err) {}
+        yenileKilit();
+        sfx.init(); sfx.playTransform();
+        if (state === STATE.PLAYING) addFloatText(width / 2, height * 0.3, 'CENGO KİLİDİ AÇILDI!', '#facc15');
+    });
 
     requestAnimationFrame(loop);
 })();
