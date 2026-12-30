@@ -436,6 +436,7 @@
 
         <div class="hud-row" style="pointer-events: auto;">
             <button id="mute-btn" class="icon-btn" aria-label="Sesi Aç/Kapat">🔊</button>
+            <button id="home-btn" class="icon-btn" aria-label="Ana Menü">🏠</button>
             <button id="pause-btn" class="icon-btn" aria-label="Duraklat">⏸️</button>
         </div>
     </div>
@@ -716,11 +717,11 @@
     ];
 
     const GROUND_OBSTACLE_TYPES = [
-        { key: 'SUSPECT', label: 'ŞÜPHELİ İNŞACI', color: '#b45309', reply: 'Tövbe, uslu mükellefim!' },
-        { key: 'NO_RECEIPT', label: 'FİŞSİZ ESNAF', color: '#dc2626', reply: 'Hemen kesiyorum üstad!' },
-        { key: 'TOUGH', label: 'ZORLU MÜKELLEF', color: '#7c2d12', reply: 'Sizi Murat Bey\'e yönlendiriyorum, kaçtım!' },
-        { key: 'ILLEGAL', label: 'KAÇAK BUNGALOVCU', color: '#991b1b', reply: 'Hemen ruhsat alıyorum abi!' },
-        { key: 'LOGGER', label: 'AĞAÇ KESEN', color: '#4d7c0f', reply: 'Amanın!' }
+        { key: 'SUSPECT', label: 'İNŞAAT BARİYERİ', color: '#f59e0b', reply: 'Bariyeri aştım!' },
+        { key: 'NO_RECEIPT', label: 'DOSYA YIĞINI', color: '#d6b98c', reply: 'Dosyalar kurtuldu!' },
+        { key: 'TOUGH', label: 'ARŞİV DOLABI', color: '#64748b', reply: 'Dolabı geçtim!' },
+        { key: 'ILLEGAL', label: 'KAÇAK BUNGALOV', color: '#92400e', reply: 'Ruhsatsız yapı!' },
+        { key: 'LOGGER', label: 'KÜTÜK YIĞINI', color: '#a16207', reply: 'Ağaçlara yazık!' }
     ];
 
     let state = STATE.START;
@@ -1345,9 +1346,23 @@
             ctx.lineWidth = 2.6;
             ctx.beginPath(); ctx.roundRect(obs.x, topY, obs.w, obs.h, 8); ctx.fill(); ctx.stroke();
 
-            // Kafa / İkon
-            ctx.fillStyle = '#fed7aa';
-            ctx.beginPath(); ctx.arc(obs.x + obs.w / 2, topY + 15, 9, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            // yapı ayrıntıları
+            const x = obs.x, w = obs.w, h = obs.h;
+            ctx.lineWidth = 2;
+            if (obs.type === 'ILLEGAL') {
+                ctx.fillStyle = '#7f1d1d';
+                ctx.beginPath(); ctx.moveTo(x - 6, topY + h * 0.32); ctx.lineTo(x + w / 2, topY - 2); ctx.lineTo(x + w + 6, topY + h * 0.32); ctx.closePath(); ctx.fill(); ctx.stroke();
+                ctx.fillStyle = '#451a03'; ctx.fillRect(x + w * 0.36, topY + h * 0.58, w * 0.28, h * 0.42);
+            } else if (obs.type === 'SUSPECT') {
+                ctx.fillStyle = '#0f172a';
+                for (let i = 6; i < h - 6; i += 14) ctx.fillRect(x + 3, topY + i, w - 6, 6);
+            } else if (obs.type === 'LOGGER') {
+                ctx.fillStyle = '#fde68a';
+                for (let i = 9; i < h - 6; i += 16) { ctx.beginPath(); ctx.arc(x + w / 2, topY + i, 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
+            } else {
+                for (let i = 12; i < h - 4; i += 13) { ctx.beginPath(); ctx.moveTo(x + 2, topY + i); ctx.lineTo(x + w - 2, topY + i); ctx.stroke(); }
+                if (obs.type === 'TOUGH') { ctx.fillStyle = '#fef08a'; for (let i = 6; i < h - 4; i += 13) ctx.fillRect(x + w / 2 - 5, topY + i, 10, 3); }
+            }
 
             // Etiket
             ctx.font = '900 10px "Nunito", sans-serif';
@@ -1355,7 +1370,7 @@
             ctx.strokeStyle = '#0f172a';
             ctx.lineWidth = 3;
             ctx.textAlign = 'center';
-            const txt = obs.converted ? 'USLU MÜKELLEF' : obs.label;
+            const txt = obs.converted ? 'MÜHÜRLENDİ' : obs.label;
             ctx.strokeText(txt, obs.x + obs.w / 2, topY - 6);
             ctx.fillText(txt, obs.x + obs.w / 2, topY - 6);
             ctx.restore();
@@ -1978,6 +1993,21 @@
     startBtn.addEventListener('click', startGame);
     relayGoBtn.addEventListener('click', continueFromRelay);
     retryBtn.addEventListener('click', startGame);
+    function goMenu() {
+        state = STATE.START;
+        document.querySelectorAll('.overlay').forEach(el => el.classList.add('hidden'));
+        document.getElementById('start-screen').classList.remove('hidden');
+        document.getElementById('hud').classList.add('hidden');
+        sealPowerWrap.classList.add('hidden');
+        obstacles.length = 0; groundObstacles.length = 0; citizens.length = 0;
+        yenileKilit();
+    }
+    document.getElementById('home-btn').addEventListener('click', e => { e.currentTarget.blur(); goMenu(); });
+    const menuBtn = document.createElement('button');
+    menuBtn.type = 'button'; menuBtn.className = 'comic-btn comic-btn-blue'; menuBtn.textContent = '🏠 ANA MENÜ';
+    menuBtn.style.marginTop = '12px';
+    menuBtn.addEventListener('click', goMenu);
+    retryBtn.parentNode.insertBefore(menuBtn, retryBtn.nextSibling);
     pauseBtn.addEventListener('click', togglePause);
     resumeBtn.addEventListener('click', togglePause);
     restartPauseBtn.addEventListener('click', startGame);
